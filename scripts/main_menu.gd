@@ -99,17 +99,17 @@ func _build_screen() -> void:
     layout.add_child(high_button)
 
     var info := Label.new()
-    info.text = "可随时更改选择。高清方案预计占用更多存储空间。"
+    info.text = "可切换性能配置。当前城市为程序生成试玩场景，并非完整高清资源版。"
     info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     info.add_theme_font_size_override("font_size", 11)
     info.add_theme_color_override("font_color", Color(0.69, 0.78, 0.83))
     layout.add_child(info)
 
     var download := Button.new()
-    download.text = "下载所选资源"
+    download.text = "资源包尚未发布（当前为内置试玩场景）"
     download.custom_minimum_size.y = 48
     download.add_theme_font_size_override("font_size", 15)
-    download.pressed.connect(_download_selected)
+    download.disabled = true
     layout.add_child(download)
 
     var start := Button.new()
@@ -121,7 +121,7 @@ func _build_screen() -> void:
     layout.add_child(start)
 
     status_label = Label.new()
-    status_label.text = "资源包正在准备中；尚未发布的资源不会显示为已下载。"
+    status_label.text = "当前版本可直接进入城市驾驶试玩；大型外置资源包尚未发布。"
     status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     status_label.add_theme_font_size_override("font_size", 10)
     status_label.add_theme_color_override("font_color", Color(0.65, 0.78, 0.84))
