@@ -40,7 +40,7 @@ func _setup_world() -> void:
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -28, 0)
     sun.light_energy = 1.25
-    sun.shadow_enabled = true
+    sun.shadow_enabled = false
     add_child(sun)
 
     var world := WorldEnvironment.new()
@@ -51,9 +51,7 @@ func _setup_world() -> void:
     env.ambient_light_energy = 0.72
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.tonemap_exposure = 1.05
-    env.fog_enabled = true
-    env.fog_light_color = Color(0.58, 0.69, 0.78)
-    env.fog_density = 0.0018
+    env.fog_enabled = false
     world.environment = env
     add_child(world)
 
@@ -99,11 +97,11 @@ func _build_city() -> void:
                 continue
             var cx := (float(gx) + 0.5) * BLOCK
             var cz := (float(gz) + 0.5) * BLOCK
-            var count := rng.randi_range(1, 3)
+            var count := 1
             for i in range(count):
                 var w := rng.randf_range(9.0, 16.0)
                 var d := rng.randf_range(9.0, 16.0)
-                var h := rng.randf_range(22.0, 112.0)
+                var h := rng.randf_range(18.0, 82.0)
                 var ox := rng.randf_range(-8.0, 8.0)
                 var oz := rng.randf_range(-8.0, 8.0)
                 var c := rng.randf_range(0.22, 0.46)
@@ -120,19 +118,14 @@ func _build_city() -> void:
     _build_street_lights()
 
 func _build_street_lights() -> void:
-    for z in range(-200, 201, 40):
+    for z in range(-160, 161, 80):
         for side in [-1.0, 1.0]:
             var lamp := Node3D.new()
             lamp.position = Vector3(side * 8.2, 0, float(z))
             add_child(lamp)
             _box(lamp, Vector3(0, 3.0, 0), Vector3(0.16, 6.0, 0.16), Color(0.20, 0.22, 0.24))
             _box(lamp, Vector3(-side * 0.75, 5.9, 0), Vector3(1.6, 0.14, 0.22), Color(0.28, 0.30, 0.32))
-            var glow := OmniLight3D.new()
-            glow.position = Vector3(-side * 1.35, 5.75, 0)
-            glow.light_color = Color(1.0, 0.82, 0.58)
-            glow.light_energy = 0.35
-            glow.omni_range = 7.0
-            lamp.add_child(glow)
+            # Mobile-safe build: lamp geometry only; dynamic point lights are omitted.
 
 
 func _emissive_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -227,7 +220,7 @@ func _build_car() -> void:
 
 func _build_traffic() -> void:
     var colors := [Color(0.12, 0.35, 0.72), Color(0.78, 0.78, 0.72), Color(0.12, 0.48, 0.32), Color(0.72, 0.48, 0.12), Color(0.28, 0.28, 0.32)]
-    for i in range(5):
+    for i in range(3):
         var vehicle := _make_vehicle(self, colors[i])
         var lane := -3.0 if i % 2 == 0 else 3.0
         var z := -155.0 + float(i) * 68.0
@@ -236,7 +229,7 @@ func _build_traffic() -> void:
 
 func _build_pedestrians() -> void:
     var colors := [Color(0.82, 0.42, 0.20), Color(0.18, 0.42, 0.72), Color(0.72, 0.72, 0.62), Color(0.24, 0.55, 0.38)]
-    for i in range(8):
+    for i in range(5):
         var person := Node3D.new()
         add_child(person)
         var side := -1.0 if i % 2 == 0 else 1.0
