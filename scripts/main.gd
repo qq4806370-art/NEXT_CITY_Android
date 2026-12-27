@@ -191,6 +191,7 @@ func _build_city() -> void:
                 # A contrasting glass strip gives each tower a readable facade.
                 _box(building, Vector3(0, h * 0.52, d * 0.501), Vector3(w * 0.72, 0.42, 0.08), Color(0.12, 0.34, 0.43), 0.18)
                 _add_tower_windows(building, w, h, d)
+                _add_tower_facade_details(building, w, h, d)
                 # Rooftop mechanical penthouse and perimeter crown add skyline variation.
                 _box(building, Vector3(0, h + 1.15, 0), Vector3(w * 0.42, 1.6, d * 0.42), Color(0.12, 0.16, 0.19), 0.58)
                 _box(building, Vector3(0, h + 2.05, 0), Vector3(w * 0.52, 0.16, d * 0.52), Color(0.34, 0.42, 0.47), 0.32)
@@ -217,6 +218,7 @@ func _build_city() -> void:
         _box(tower, Vector3(0, h + 1.0, 0), Vector3(w * 0.68, 2.0, d * 0.68), Color(0.12, 0.20, 0.26), 0.3)
         _box(tower, Vector3(0, h * 0.54, d * 0.501), Vector3(w * 0.78, h * 0.78, 0.10), Color(0.045, 0.19, 0.27), 0.16)
         _add_tower_windows(tower, w, h, d)
+        _add_tower_facade_details(tower, w, h, d)
 
     _build_street_lights()
 
@@ -283,6 +285,19 @@ func _add_tower_windows(parent: Node3D, width: float, height: float, depth: floa
     var pane_instance := MultiMeshInstance3D.new()
     pane_instance.multimesh = panes
     parent.add_child(pane_instance)
+
+func _add_tower_facade_details(parent: Node3D, width: float, height: float, depth: float) -> void:
+    # Slim architectural fins and floor-band reveals break up the flat blockout
+    # while keeping the geometry inexpensive for mobile rendering.
+    var fin_color := Color(0.10, 0.17, 0.22)
+    for side in [-1.0, 1.0]:
+        for z_side in [-1.0, 1.0]:
+            _box(parent, Vector3(side * (width * 0.5 + 0.055), height * 0.5, z_side * (depth * 0.5 + 0.055)), Vector3(0.12, height, 0.12), fin_color, 0.38)
+    var band_count := maxi(3, int(height / 12.0))
+    for band in range(1, band_count):
+        var y := float(band) * height / float(band_count)
+        _box(parent, Vector3(0, y, depth * 0.5 + 0.075), Vector3(width + 0.18, 0.10, 0.12), Color(0.34, 0.43, 0.48), 0.42)
+        _box(parent, Vector3(0, y, -depth * 0.5 - 0.075), Vector3(width + 0.18, 0.10, 0.12), Color(0.30, 0.38, 0.43), 0.44)
 
 func _build_street_lights() -> void:
     for z in range(-160, 161, 80):
