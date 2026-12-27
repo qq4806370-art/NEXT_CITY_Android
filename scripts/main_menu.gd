@@ -28,11 +28,13 @@ func _save_quality() -> void:
 func _build_screen() -> void:
     var background := ColorRect.new()
     background.color = Color(0.012, 0.025, 0.043)
+    background.mouse_filter = Control.MOUSE_FILTER_IGNORE
     background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(background)
 
     var glow := ColorRect.new()
     glow.color = Color(0.025, 0.12, 0.18, 0.55)
+    glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
     glow.position = Vector2(0, 0)
     glow.anchor_right = 1.0
     glow.offset_bottom = 250
@@ -40,10 +42,12 @@ func _build_screen() -> void:
 
     var center := CenterContainer.new()
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    center.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(center)
 
     var panel := PanelContainer.new()
     panel.custom_minimum_size = Vector2(330, 0)
+    panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var style := StyleBoxFlat.new()
     style.bg_color = Color(0.025, 0.055, 0.078, 0.97)
     style.set_corner_radius_all(18)
@@ -53,6 +57,7 @@ func _build_screen() -> void:
 
     var layout := VBoxContainer.new()
     layout.add_theme_constant_override("separation", 10)
+    layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
     panel.add_child(layout)
 
     var brand := Label.new()
@@ -106,10 +111,10 @@ func _build_screen() -> void:
     layout.add_child(info)
 
     var download := Button.new()
-    download.text = "资源包尚未发布（当前为内置试玩场景）"
+    download.text = "下载已发布的城市资源包"
     download.custom_minimum_size.y = 48
     download.add_theme_font_size_override("font_size", 15)
-    download.disabled = true
+    download.pressed.connect(_download_selected)
     layout.add_child(download)
 
     var start := Button.new()
@@ -121,7 +126,7 @@ func _build_screen() -> void:
     layout.add_child(start)
 
     status_label = Label.new()
-    status_label.text = "当前版本可直接进入城市驾驶试玩；大型外置资源包尚未发布。"
+    status_label.text = "可直接进入城市试玩；已发布资源包可在此下载。"
     status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     status_label.add_theme_font_size_override("font_size", 10)
     status_label.add_theme_color_override("font_color", Color(0.65, 0.78, 0.84))
@@ -143,10 +148,15 @@ func _refresh_quality_buttons() -> void:
     high_button.text = ("✓  " if selected_quality == "high" else "") + "高清画质资源  ·  更多细节"
 
 func _download_selected() -> void:
-    var packs: Array = HIGH_PACKS if selected_quality == "high" else STANDARD_PACKS
-    status_label.text = "正在检查 %s 方案的资源包…" % ("高清" if selected_quality == "high" else "标准")
-    for pack_id in packs:
-        ContentPacks.download_pack(pack_id)
+    var available := 0
+    status_label.text = "正在检查已发布资源包…"
+    for entry in ContentPacks.get_pack_catalog():
+        var pack_id := str(entry.get("id", ""))
+        if str(entry.get("status", "")) == "published" and not str(entry.get("url", "")).is_empty():
+            available += 1
+            ContentPacks.download_pack(pack_id)
+    if available == 0:
+        status_label.text = "目前没有可下载的已发布资源包；可先进入城市试玩。"
 
 func _on_pack_status_changed(pack_id: String, state: String, detail: String) -> void:
     if status_label != null:
