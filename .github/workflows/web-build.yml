@@ -1,0 +1,82 @@
+name: Build and publish NEXT CITY Web
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: next-city-web-pages
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.4.1
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          sudo install /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+          godot --version
+
+      - name: Install Godot export templates
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          mkdir -p /tmp/godot-templates
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+
+      - name: Build city textures
+        run: |
+          python3 -m pip install --disable-pip-version-check numpy pillow
+          python3 tools/build_city_textures.py
+
+      - name: Import and validate project
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --import 2>&1 | tee /tmp/next-city-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" /tmp/next-city-import.log; then
+            echo "Godot project import reported script errors."
+            exit 1
+          fi
+
+      - name: Export Web build
+        run: |
+          mkdir -p build/web
+          set -o pipefail
+          godot --headless --verbose --path . --export-release "Web" build/web/index.html 2>&1 | tee build/web/export.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:" build/web/export.log; then
+            echo "Web export reported errors; refusing to publish."
+            exit 1
+          fi
+          test -s build/web/index.html
+          touch build/web/.nojekyll
+          du -sh build/web
+          find build/web -maxdepth 1 -type f -printf '%f %s bytes\n'
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
