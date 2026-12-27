@@ -15,12 +15,19 @@ var speed_label: Label
 var status_label: Label
 var traffic: Array[Dictionary] = []
 var elapsed := 0.0
+var left_down := false
+var right_down := false
+var pedestrians: Array[Dictionary] = []
+var checkpoint_index := 0
+var objective_label: Label
+var checkpoints := [Vector3(0, 0, -150), Vector3(84, 0, -84), Vector3(-84, 0, 84), Vector3(0, 0, 150)]
 
 func _ready() -> void:
     _setup_world()
     _build_city()
     _build_car()
     _build_traffic()
+    _build_pedestrians()
     _build_ui()
 
 func _setup_world() -> void:
@@ -154,6 +161,19 @@ func _build_traffic() -> void:
         vehicle.position = Vector3(lane, 0.15, z)
         traffic.append({"node": vehicle, "direction": 1.0 if i % 2 == 0 else -1.0, "speed": 7.0 + float(i % 3) * 2.0})
 
+func _build_pedestrians() -> void:
+    var colors := [Color(0.82, 0.42, 0.20), Color(0.18, 0.42, 0.72), Color(0.72, 0.72, 0.62), Color(0.24, 0.55, 0.38)]
+    for i in range(8):
+        var person := Node3D.new()
+        add_child(person)
+        var side := -1.0 if i % 2 == 0 else 1.0
+        person.position = Vector3(side * 8.8, 0.0, -175.0 + float(i) * 48.0)
+        _box(person, Vector3(0, 0.95, 0), Vector3(0.48, 0.85, 0.30), colors[i % colors.size()])
+        _box(person, Vector3(0, 1.55, 0), Vector3(0.36, 0.38, 0.34), Color(0.72, 0.53, 0.39))
+        _box(person, Vector3(-0.13, 0.30, 0), Vector3(0.14, 0.58, 0.16), Color(0.12, 0.14, 0.17))
+        _box(person, Vector3(0.13, 0.30, 0), Vector3(0.14, 0.58, 0.16), Color(0.12, 0.14, 0.17))
+        pedestrians.append({"node": person, "speed": 1.0 + float(i % 3) * 0.25, "phase": float(i) * 0.7})
+
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
@@ -185,6 +205,11 @@ func _build_ui() -> void:
     status_label.add_theme_color_override("font_color", Color(0.72, 0.80, 0.84))
     status_label.position = Vector2(18, 102)
     layer.add_child(status_label)
+    objective_label = Label.new()
+    objective_label.position = Vector2(18, 126)
+    objective_label.add_theme_font_size_override("font_size", 12)
+    objective_label.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
+    layer.add_child(objective_label)
 
     _button(layer, "◀", Vector2(24, -104), "left")
     _button(layer, "▶", Vector2(112, -104), "right")
@@ -215,9 +240,9 @@ func _button(layer: CanvasLayer, caption: String, offset: Vector2, action: Strin
 func _press(action: String, down: bool) -> void:
     match action:
         "left":
-            steer = -1.0 if down else (1.0 if Input.is_action_pressed("ui_right") else 0.0)
+            left_down = down
         "right":
-            steer = 1.0 if down else 0.0
+            right_down = down
         "gas":
             throttle = 1.0 if down else 0.0
         "brake":
@@ -225,6 +250,7 @@ func _press(action: String, down: bool) -> void:
 
 func _process(delta: float) -> void:
     elapsed += delta
+    steer = float(right_down) - float(left_down)
     if braking:
         speed = move_toward(speed, 0.0, 30.0 * delta)
         if abs(speed) < 0.6 and throttle <= 0.0:
@@ -246,5 +272,17 @@ func _process(delta: float) -> void:
         elif vehicle.position.z < -225.0:
             vehicle.position.z = 225.0
 
+    for entry in pedestrians:
+        var person: Node3D = entry["node"]
+        person.position.z += float(entry["speed"]) * delta
+        if person.position.z > 220.0:
+            person.position.z = -220.0
+        person.position.y = 0.025 * sin(elapsed * 5.0 + float(entry["phase"]))
+
+    var target: Vector3 = checkpoints[checkpoint_index]
+    var distance := Vector2(car.position.x - target.x, car.position.z - target.z).length()
+    if distance < 10.0:
+        checkpoint_index = (checkpoint_index + 1) % checkpoints.size()
     speed_label.text = "%d km/h" % int(abs(speed) * 3.6)
+    objective_label.text = "MISSION %02d  •  BEACON %.0f m" % [checkpoint_index + 1, distance]
     status_label.text = "REVERSE" if speed < -0.5 else ("BRAKING" if braking else "DRIVE  •  TOUCH CONTROLS")
