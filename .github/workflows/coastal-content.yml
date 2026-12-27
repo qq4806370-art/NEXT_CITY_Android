@@ -92,7 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="coastal-core-v1-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" build/packs/coastal_core-v1.zip build/packs/waterfront_islands-v1.zip build/packs/downtown_landmarks-v1.zip \
+          gh release create "$TAG" build/packs/coastal_core-v1.zip build/packs/waterfront_islands-v1.zip build/packs/downtown_landmarks-v1.zip build/packs/vehicles-v1.zip build/packs/people_animation-v1.zip \
             --title "NEXT CITY Coastal + Waterfront Content Packs v1" \
             --notes "Original modular coastal-city, artificial-island, cross-bay bridge, ferry terminal and cargo ship, downtown skyline, rail station, mall and stadium GLB assets. Archives and per-file SHA-256 verified; provenance and CC0 license recorded. No filler or duplicate payloads."
 
