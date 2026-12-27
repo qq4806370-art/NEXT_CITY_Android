@@ -75,10 +75,13 @@ def build(source: Path, output: Path) -> dict:
         if rel_text in seen_paths:
             fail(f"duplicate manifest path: {rel_text}")
         seen_paths.add(rel_text)
-        file_path = (source / Path(*rel.parts)).resolve()
+        candidate = source / Path(*rel.parts)
+        if candidate.is_symlink():
+            fail(f"symlink asset rejected: {rel_text}")
+        file_path = candidate.resolve()
         root = source.resolve()
-        if root not in file_path.parents or not file_path.is_file() or file_path.is_symlink():
-            fail(f"missing, non-file, symlink, or escaped asset: {rel_text}")
+        if root not in file_path.parents or not file_path.is_file():
+            fail(f"missing, non-file, or escaped asset: {rel_text}")
         size = file_path.stat().st_size
         if size <= 0:
             fail(f"empty asset rejected: {rel_text}")
