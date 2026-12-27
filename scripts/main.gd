@@ -100,8 +100,17 @@ func _setup_world() -> void:
     sun_light.rotation_degrees = Vector3(-48, -28, 0)
     sun_light.light_energy = 1.25
     sun_light.shadow_enabled = quality_profile == "high"
-    sun_light.directional_shadow_max_distance = 90.0
+    sun_light.directional_shadow_max_distance = 180.0 if quality_profile == "high" else 90.0
+    sun_light.shadow_bias = 0.035
+    sun_light.shadow_normal_bias = 1.2
+    sun_light.shadow_blur = 2.0 if quality_profile == "high" else 0.0
     add_child(sun_light)
+
+    # Higher-quality desktop profile: smoother geometry edges and richer lighting.
+    # Android keeps the lightweight profile unless the user explicitly selects High.
+    var viewport := get_viewport()
+    viewport.msaa_3d = Viewport.MSAA_4X if quality_profile == "high" else Viewport.MSAA_DISABLED
+    viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality_profile == "high" else Viewport.SCREEN_SPACE_AA_DISABLED
 
     world_environment = WorldEnvironment.new()
     var env := Environment.new()
@@ -122,7 +131,15 @@ func _setup_world() -> void:
     env.tonemap_exposure = 1.05
     env.fog_enabled = true
     env.fog_light_color = Color(0.60, 0.72, 0.82)
-    env.fog_density = 0.0018
+    env.fog_density = 0.00135 if quality_profile == "high" else 0.0018
+    env.glow_enabled = quality_profile == "high"
+    env.glow_intensity = 0.65 if quality_profile == "high" else 0.0
+    env.glow_strength = 0.8
+    env.glow_bloom = 0.08
+    env.glow_hdr_threshold = 1.15
+    env.adjustment_enabled = quality_profile == "high"
+    env.adjustment_contrast = 1.08
+    env.adjustment_saturation = 1.12
     world_environment.environment = env
     add_child(world_environment)
     _update_day_night(0.0)
@@ -133,6 +150,8 @@ func _update_day_night(delta: float) -> void:
     var daylight := clampf(sin(angle) * 0.5 + 0.5, 0.06, 1.0)
     sun_light.rotation_degrees = Vector3(-90.0 * daylight - 8.0, -28.0, 0.0)
     sun_light.light_energy = lerpf(0.12, 1.35, daylight)
+    if quality_profile == "high":
+        sun_light.light_energy *= 1.08
     var env := world_environment.environment
     env.ambient_light_energy = lerpf(0.22, 0.82, daylight)
     env.fog_light_color = Color(0.075, 0.11, 0.19).lerp(Color(0.62, 0.74, 0.84), daylight)
