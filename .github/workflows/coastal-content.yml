@@ -6,6 +6,7 @@ on:
     paths:
       - "tools/build_coastal_assets.py"
       - "tools/build_waterfront_assets.py"
+      - "tools/build_downtown_assets.py"
       - "tools/package_content_pack.py"
       - ".github/workflows/coastal-content.yml"
   workflow_dispatch:
@@ -33,6 +34,12 @@ jobs:
           find build/content_source/waterfront_islands -maxdepth 1 -type f -printf '%f %s bytes\\n'
           python3 -m json.tool build/content_source/waterfront_islands/asset_manifest.json
 
+      - name: Build original downtown landmark models
+        run: |
+          python3 tools/build_downtown_assets.py --output build/content_source/downtown_landmarks
+          find build/content_source/downtown_landmarks -maxdepth 1 -type f -printf '%f %s bytes\\n'
+          python3 -m json.tool build/content_source/downtown_landmarks/asset_manifest.json
+
       - name: Package and verify real content
         run: |
           mkdir -p build/packs
@@ -48,21 +55,33 @@ jobs:
           unzip -t build/packs/waterfront_islands-v1.zip
           cat build/packs/waterfront_islands-v1.zip.json
           sha256sum build/packs/waterfront_islands-v1.zip
+          python3 tools/package_content_pack.py \
+            --source build/content_source/downtown_landmarks \
+            --output build/packs/downtown_landmarks-v1.zip
+          unzip -t build/packs/downtown_landmarks-v1.zip
+          cat build/packs/downtown_landmarks-v1.zip.json
+          sha256sum build/packs/downtown_landmarks-v1.zip
 
       - name: Publish versioned content pack
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="coastal-core-v1-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" build/packs/coastal_core-v1.zip build/packs/waterfront_islands-v1.zip \
+          gh release create "$TAG" build/packs/coastal_core-v1.zip build/packs/waterfront_islands-v1.zip build/packs/downtown_landmarks-v1.zip \
             --title "NEXT CITY Coastal + Waterfront Content Packs v1" \
-            --notes "Original modular coastal-city, artificial-island, cross-bay bridge, ferry terminal and cargo ship GLB assets. Archives and per-file SHA-256 verified; provenance and CC0 license recorded. No filler or duplicate payloads."
+            --notes "Original modular coastal-city, artificial-island, cross-bay bridge, ferry terminal and cargo ship, downtown skyline, rail station, mall and stadium GLB assets. Archives and per-file SHA-256 verified; provenance and CC0 license recorded. No filler or duplicate payloads."
 
           WATERFRONT_SHA=$(sha256sum build/packs/waterfront_islands-v1.zip | cut -d' ' -f1)
           WATERFRONT_PACK_BYTES=$(stat -c%s build/packs/waterfront_islands-v1.zip)
           WATERFRONT_INSTALLED_BYTES=$(python3 -c 'import json; print(json.load(open("build/packs/waterfront_islands-v1.zip.json"))["installed_bytes"])')
           WATERFRONT_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/waterfront_islands-v1.zip"
           export WATERFRONT_SHA WATERFRONT_PACK_BYTES WATERFRONT_INSTALLED_BYTES WATERFRONT_URL
+
+          DOWNTOWN_SHA=$(sha256sum build/packs/downtown_landmarks-v1.zip | cut -d' ' -f1)
+          DOWNTOWN_PACK_BYTES=$(stat -c%s build/packs/downtown_landmarks-v1.zip)
+          DOWNTOWN_INSTALLED_BYTES=$(python3 -c 'import json; print(json.load(open("build/packs/downtown_landmarks-v1.zip.json"))["installed_bytes"])')
+          DOWNTOWN_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/downtown_landmarks-v1.zip"
+          export DOWNTOWN_SHA DOWNTOWN_PACK_BYTES DOWNTOWN_INSTALLED_BYTES DOWNTOWN_URL
 
           PACK_SHA=$(sha256sum build/packs/coastal_core-v1.zip | cut -d' ' -f1)
           PACK_BYTES=$(stat -c%s build/packs/coastal_core-v1.zip)
@@ -93,6 +112,15 @@ jobs:
                       "sha256": os.environ["WATERFRONT_SHA"],
                       "archive_bytes": int(os.environ["WATERFRONT_PACK_BYTES"]),
                       "installed_bytes": int(os.environ["WATERFRONT_INSTALLED_BYTES"])
+                  })
+              if pack["id"] == "downtown_landmarks":
+                  pack.update({
+                      "status": "published",
+                      "version": 1,
+                      "url": os.environ["DOWNTOWN_URL"],
+                      "sha256": os.environ["DOWNTOWN_SHA"],
+                      "archive_bytes": int(os.environ["DOWNTOWN_PACK_BYTES"]),
+                      "installed_bytes": int(os.environ["DOWNTOWN_INSTALLED_BYTES"])
                   })
           data["status"] = "in_progress"
           p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
