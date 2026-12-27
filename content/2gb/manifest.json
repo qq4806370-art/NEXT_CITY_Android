@@ -11,8 +11,8 @@
       "target_bytes": 420000000,
       "status": "published",
       "version": 1,
-      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-6/coastal_core-v1.zip",
-      "sha256": "c29b844f4e835695109e6b624e60c22bbf84d7cf3ae3f8b0e90b2769299e42da",
+      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-13/coastal_core-v1.zip",
+      "sha256": "fd586daf6b7b20334d5dc8ea7e31834ff0da1a9a727f7dbcda4afa0f68ac66d9",
       "archive_bytes": 71097,
       "installed_bytes": 485920
     },
@@ -21,8 +21,8 @@
       "target_bytes": 360000000,
       "status": "published",
       "version": 1,
-      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-6/downtown_landmarks-v1.zip",
-      "sha256": "abc2c1df9f7575423c3c09f76187440648b5837df759d273065fc2596f2f41d0",
+      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-13/downtown_landmarks-v1.zip",
+      "sha256": "1286c112de6f46af8be33864ec8707312f8731c53b7c346b47f6dcec405a60d5",
       "archive_bytes": 141184,
       "installed_bytes": 1058948
     },
@@ -31,20 +31,30 @@
       "target_bytes": 260000000,
       "status": "published",
       "version": 1,
-      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-6/waterfront_islands-v1.zip",
-      "sha256": "a4f75af84d9bfd2db9dbbb363a5cce846d6a35a617dbe4ba9be15a3eedcb498e",
+      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-13/waterfront_islands-v1.zip",
+      "sha256": "82f508865f653cd3e2b7ba17cbd849aec848ce0721f418e60a6f292ae0a27daf",
       "archive_bytes": 65928,
       "installed_bytes": 481304
     },
     {
       "id": "vehicles",
       "target_bytes": 300000000,
-      "status": "not_built"
+      "status": "published",
+      "version": 1,
+      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-13/vehicles-v1.zip",
+      "sha256": "1744acc7d1179ba14e4a7bbe24ebbf949de39b5fd175e137d7de88fd8c956172",
+      "archive_bytes": 24729,
+      "installed_bytes": 164976
     },
     {
       "id": "people_animation",
       "target_bytes": 220000000,
-      "status": "not_built"
+      "status": "published",
+      "version": 1,
+      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-13/people_animation-v1.zip",
+      "sha256": "199a2363f71c43d738a6db66c8f2666f7f70299caab380d7599bfcddc50459fa",
+      "archive_bytes": 9522,
+      "installed_bytes": 52692
     },
     {
       "id": "audio",
