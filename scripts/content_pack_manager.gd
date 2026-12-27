@@ -70,7 +70,7 @@ func download_pack(pack_id: String) -> void:
 
     var request := HTTPRequest.new()
     request.timeout = 900.0
-    request.download_file = DOWNLOAD_ROOT.path_join(pack_id + ".zip")
+    request.download_file = ProjectSettings.globalize_path(DOWNLOAD_ROOT.path_join(pack_id + ".zip"))
     add_child(request)
     active_requests[pack_id] = {"request": request, "pack": pack}
     request.request_completed.connect(_on_download_completed.bind(pack_id))
@@ -105,7 +105,7 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
     _remove_tree(temp_path)
     DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(temp_path))
     var reader := ZIPReader.new()
-    var open_error := reader.open(archive_path)
+    var open_error := reader.open(ProjectSettings.globalize_path(archive_path))
     if open_error != OK:
         _remove_tree(temp_path)
         _finish_request(pack_id)
