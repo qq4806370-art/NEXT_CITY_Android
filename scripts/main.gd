@@ -54,6 +54,9 @@ var service_stations: Array[Vector3] = []
 var economy_label: Label
 var autosave_timer := 0.0
 var last_checkpoint_distance := 0.0
+var turn_signal_mode := 0
+var turn_signal_lamps: Array[MeshInstance3D] = []
+var brake_lamps: Array[MeshInstance3D] = []
 
 func _build_service_stations() -> void:
     service_stations = [Vector3(-84.0, 0.0, 0.0), Vector3(84.0, 0.0, 84.0), Vector3(126.0, 0.0, -168.0)]
@@ -233,6 +236,25 @@ func _build_vehicle_headlights() -> void:
         lamp.shadow_enabled = false
         car.add_child(lamp)
         vehicle_headlights.append(lamp)
+
+func _update_vehicle_signals() -> void:
+    var blink_on := fposmod(elapsed, 0.9) < 0.45
+    for i in range(turn_signal_lamps.size()):
+        var side_active := (turn_signal_mode == -1 and i % 2 == 0) or (turn_signal_mode == 1 and i % 2 == 1)
+        var material := turn_signal_lamps[i].material_override as StandardMaterial3D
+        material.emission_energy_multiplier = 2.8 if side_active and blink_on else 0.04
+    for lamp in brake_lamps:
+        var material := lamp.material_override as StandardMaterial3D
+        material.emission_energy_multiplier = 2.4 if braking or Input.is_key_pressed(KEY_S) or speed < -0.5 else 0.35
+
+func _unhandled_input(event: InputEvent) -> void:
+    if event is InputEventKey and event.pressed and not event.echo:
+        if event.keycode == KEY_Z:
+            turn_signal_mode = -1 if turn_signal_mode != -1 else 0
+        elif event.keycode == KEY_C:
+            turn_signal_mode = 1 if turn_signal_mode != 1 else 0
+        elif event.keycode == KEY_X:
+            turn_signal_mode = 0
 
 func _update_vehicle_headlights() -> void:
     var angle := day_cycle * TAU - PI * 0.5
@@ -648,7 +670,14 @@ func _make_vehicle(parent: Node3D, body_color: Color, player := false) -> Node3D
     _box(vehicle, Vector3(0, 0.48, 2.10), Vector3(1.78, 0.20, 0.12), Color(0.22, 0.24, 0.25), 0.42)
     for x in [-0.70, 0.70]:
         _box(vehicle, Vector3(x, 0.79, -2.00), Vector3(0.34, 0.18, 0.08), Color(1.0, 0.91, 0.68), 0.2)
-        _box(vehicle, Vector3(x, 0.79, 2.00), Vector3(0.34, 0.18, 0.08), Color(0.78, 0.025, 0.018), 0.24)
+        var tail_lamp := _emissive_box(vehicle, Vector3(x, 0.79, 2.00), Vector3(0.34, 0.18, 0.08), Color(0.88, 0.025, 0.012))
+        if player:
+            brake_lamps.append(tail_lamp)
+        var front_indicator := _emissive_box(vehicle, Vector3(x * 1.15, 0.78, -2.055), Vector3(0.16, 0.12, 0.045), Color(1.0, 0.36, 0.025))
+        var rear_indicator := _emissive_box(vehicle, Vector3(x * 1.15, 0.78, 2.055), Vector3(0.16, 0.12, 0.045), Color(1.0, 0.36, 0.025))
+        if player:
+            turn_signal_lamps.append(front_indicator)
+            turn_signal_lamps.append(rear_indicator)
         _box(vehicle, Vector3(x * 1.12, 1.22, -0.57), Vector3(0.22, 0.12, 0.25), body_color.darkened(0.12), 0.3)
     if player:
         _box(vehicle, Vector3(0, 0.83, -2.17), Vector3(0.46, 0.16, 0.05), Color(0.96, 0.96, 0.88), 0.3)
@@ -855,6 +884,14 @@ func _build_ui() -> void:
     _button(layer, "▶", Vector2(112, -104), "right")
     _button(layer, "▲", Vector2(-112, -104), "gas")
     _button(layer, "▼", Vector2(-24, -104), "brake")
+    var controls_hint := Label.new()
+    controls_hint.text = "Z 左转灯  /  C 右转灯  /  X 关闭  •  R 重置车辆"
+    controls_hint.position = Vector2(18, -24)
+    controls_hint.anchor_top = 1.0
+    controls_hint.anchor_bottom = 1.0
+    controls_hint.add_theme_font_size_override("font_size", 10)
+    controls_hint.add_theme_color_override("font_color", Color(0.68, 0.78, 0.83))
+    layer.add_child(controls_hint)
 
 
 func _build_content_catalog(layer: CanvasLayer) -> void:
@@ -978,6 +1015,7 @@ func _process(delta: float) -> void:
     elapsed += delta
     _update_day_night(delta)
     _update_vehicle_headlights()
+    _update_vehicle_signals()
     # Keyboard support for desktop builds; touch controls remain available on Android.
     var key_left := Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
     var key_right := Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
