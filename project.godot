@@ -2,6 +2,7 @@ config_version=5
 
 [application]
 config/name="NEXT CITY"
+config/icon="res://assets/next_city_icon.svg"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/description="A procedural modern coastal city driving prototype with selectable downloadable content profiles."
