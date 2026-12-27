@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -89,3 +89,12 @@ jobs:
           path: build/NEXT_CITY-Android-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish public APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" build/NEXT_CITY-Android-debug.apk \
+            --title "NEXT CITY Android Build ${GITHUB_RUN_NUMBER}" \
+            --notes "Automated Android APK build. Script parse errors checked; APK signature verified."
