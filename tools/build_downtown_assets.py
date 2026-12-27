@@ -8,7 +8,7 @@ from build_coastal_assets import Builder
 def skyline(out):
     b=Builder()
     # Five distinct dense-city towers with stepped silhouettes and facade articulation.
-    towers=[(-42,0,22,112,18,18),(-16,0,12,86,20,20),(12,0,25,128,22,22),(43,0,8,74,18,18),(0,0,-28,96,24,18)]
+    towers=[(-42,22,18,112,18),(-16,12,20,86,20),(12,25,22,128,22),(43,8,18,74,18),(0,-28,24,96,18)]
     for x,z,w,h,d in towers:
         b.box("concrete",(x,h*0.08,z),(w*0.92,h*0.16,d*0.92))
         for floor in range(int(h/3)):
