@@ -361,18 +361,53 @@ func _update_traffic_lights() -> void:
         mat.emission_energy_multiplier = 2.2 if active else 0.04
         mat.albedo_color = Color(1.0, 0.035, 0.02) if i % 2 == 0 else Color(0.02, 0.9, 0.18)
 
+func _cylinder_part(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color, axis_x := false) -> MeshInstance3D:
+    var part := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    mesh.radial_segments = 20
+    part.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.48
+    part.material_override = material
+    part.position = pos
+    if axis_x:
+        part.rotation.z = PI * 0.5
+    parent.add_child(part)
+    return part
+
 func _make_vehicle(parent: Node3D, body_color: Color, player := false) -> Node3D:
     var vehicle := Node3D.new()
     parent.add_child(vehicle)
-    _box(vehicle, Vector3(0, 0.55, 0), Vector3(2.15, 0.78, 4.0), body_color, 0.3)
-    _box(vehicle, Vector3(0, 1.12, -0.25), Vector3(1.62, 0.62, 1.8), Color(0.08, 0.17, 0.22), 0.16)
-    for x in [-0.78, 0.78]:
-        for z in [-1.35, 1.35]:
-            _box(vehicle, Vector3(x, 0.32, z), Vector3(0.24, 0.48, 0.72), Color(0.025, 0.028, 0.03))
+    # A layered sedan silhouette: lower chassis, separate hood, cabin, glass,
+    # bumpers and actual cylindrical wheels (rather than one red rectangular block).
+    _box(vehicle, Vector3(0, 0.52, 0), Vector3(2.02, 0.48, 4.18), body_color.darkened(0.10), 0.32)
+    _box(vehicle, Vector3(0, 0.78, -1.28), Vector3(1.98, 0.34, 1.42), body_color, 0.28)
+    _box(vehicle, Vector3(0, 0.77, 1.48), Vector3(1.96, 0.32, 1.02), body_color, 0.3)
+    _box(vehicle, Vector3(0, 1.12, 0.08), Vector3(1.62, 0.72, 1.92), body_color.lightened(0.035), 0.3)
+    _box(vehicle, Vector3(0, 1.50, 0.08), Vector3(1.48, 0.10, 1.68), body_color.darkened(0.04), 0.3)
+    # Side windows and windscreen panels make the cabin read as glazed automotive glass.
+    var glass := Color(0.035, 0.105, 0.145)
+    _box(vehicle, Vector3(-0.817, 1.19, 0.08), Vector3(0.035, 0.43, 1.52), glass, 0.12)
+    _box(vehicle, Vector3(0.817, 1.19, 0.08), Vector3(0.035, 0.43, 1.52), glass, 0.12)
+    _box(vehicle, Vector3(0, 1.19, -0.91), Vector3(1.34, 0.43, 0.035), glass, 0.12)
+    _box(vehicle, Vector3(0, 1.19, 1.07), Vector3(1.34, 0.43, 0.035), glass, 0.12)
+    # Four rubber tyres and metallic hubs.
+    for x in [-1.02, 1.02]:
+        for z in [-1.30, 1.34]:
+            _cylinder_part(vehicle, Vector3(x, 0.40, z), 0.39, 0.30, Color(0.018, 0.021, 0.025), true)
+            _cylinder_part(vehicle, Vector3(x * 1.012, 0.40, z), 0.19, 0.315, Color(0.48, 0.53, 0.57), true)
+    _box(vehicle, Vector3(0, 0.48, -2.10), Vector3(1.78, 0.20, 0.12), Color(0.22, 0.24, 0.25), 0.42)
+    _box(vehicle, Vector3(0, 0.48, 2.10), Vector3(1.78, 0.20, 0.12), Color(0.22, 0.24, 0.25), 0.42)
+    for x in [-0.70, 0.70]:
+        _box(vehicle, Vector3(x, 0.79, -2.00), Vector3(0.34, 0.18, 0.08), Color(1.0, 0.91, 0.68), 0.2)
+        _box(vehicle, Vector3(x, 0.79, 2.00), Vector3(0.34, 0.18, 0.08), Color(0.78, 0.025, 0.018), 0.24)
+        _box(vehicle, Vector3(x * 1.12, 1.22, -0.57), Vector3(0.22, 0.12, 0.25), body_color.darkened(0.12), 0.3)
     if player:
-        for x in [-0.72, 0.72]:
-            _box(vehicle, Vector3(x, 0.66, -2.03), Vector3(0.36, 0.22, 0.06), Color(1.0, 0.92, 0.72))
-            _box(vehicle, Vector3(x, 0.66, 2.03), Vector3(0.36, 0.22, 0.06), Color(0.8, 0.035, 0.02))
+        _box(vehicle, Vector3(0, 0.83, -2.17), Vector3(0.46, 0.16, 0.05), Color(0.96, 0.96, 0.88), 0.3)
     return vehicle
 
 func _build_car() -> void:
