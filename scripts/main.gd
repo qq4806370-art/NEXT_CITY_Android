@@ -317,6 +317,17 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, roughness :
     parent.add_child(item)
     return item
 
+func _apply_generated_pbr(item: MeshInstance3D, material_key: String, roughness_value: float, metallic_value: float = 0.0) -> void:
+    var mat := StandardMaterial3D.new()
+    mat.albedo_texture = load("res://assets/generated/%s_albedo.png" % material_key)
+    mat.normal_enabled = true
+    mat.normal_texture = load("res://assets/generated/%s_normal.png" % material_key)
+    mat.roughness_texture = load("res://assets/generated/%s_orm.png" % material_key)
+    mat.metallic_texture = load("res://assets/generated/%s_orm.png" % material_key)
+    mat.roughness = roughness_value
+    mat.metallic = metallic_value
+    item.material_override = mat
+
 func _build_city() -> void:
     _box(self, Vector3(0, -0.6, 0), Vector3(520, 1, 520), Color(0.16, 0.19, 0.20))
     _box(self, Vector3(0, -0.3, -245), Vector3(520, 0.2, 82), Color(0.025, 0.19, 0.29))
@@ -365,6 +376,8 @@ func _build_city() -> void:
                     facade_material.roughness = 0.32
                     facade_material.metallic = 0.18
                     tower_body.material_override = facade_material
+                else:
+                    _apply_generated_pbr(tower_body, "facade_stone", 0.62, 0.08)
                 _box(building, Vector3(0, 1.0, 0), Vector3(w + 1.2, 2.0, d + 1.2), Color(0.12, 0.15, 0.18))
                 _box(building, Vector3(0, h + 0.35, 0), Vector3(w + 0.7, 0.7, d + 0.7), Color(0.18, 0.23, 0.28), 0.4)
                 # A contrasting glass strip gives each tower a readable facade.
@@ -393,7 +406,8 @@ func _build_city() -> void:
         var d := 16.0 if i < 4 else 18.0
         var h: float = landmark_heights[i]
         var tint := Color(0.18, 0.29, 0.36) if i % 2 == 0 else Color(0.28, 0.34, 0.39)
-        _box(tower, Vector3(0, h * 0.5, 0), Vector3(w, h, d), tint, 0.28)
+        var landmark_body := _box(tower, Vector3(0, h * 0.5, 0), Vector3(w, h, d), tint, 0.28)
+        _apply_generated_pbr(landmark_body, "facade_stone", 0.62, 0.08)
         _box(tower, Vector3(0, h + 1.0, 0), Vector3(w * 0.68, 2.0, d * 0.68), Color(0.12, 0.20, 0.26), 0.3)
         _box(tower, Vector3(0, h * 0.54, d * 0.501), Vector3(w * 0.78, h * 0.78, 0.10), Color(0.045, 0.19, 0.27), 0.16)
         _add_tower_windows(tower, w, h, d)
@@ -414,8 +428,10 @@ func _build_waterfront() -> void:
         for x in [-11.0, 11.0]:
             _box(self, Vector3(x, -5.0, z), Vector3(1.8, 12.0, 2.0), Color(0.30, 0.34, 0.36), 0.78)
     # Island promenade and planted public space.
-    _box(self, Vector3(0, 0.05, -270), Vector3(112, 0.35, 28), Color(0.42, 0.43, 0.38), 0.9)
-    _box(self, Vector3(0, 0.28, -280), Vector3(78, 0.18, 8), Color(0.62, 0.61, 0.52), 0.88)
+    var promenade := _box(self, Vector3(0, 0.05, -270), Vector3(112, 0.35, 28), Color(0.42, 0.43, 0.38), 0.9)
+    _apply_generated_pbr(promenade, "sidewalk", 0.86)
+    var island_path := _box(self, Vector3(0, 0.28, -280), Vector3(78, 0.18, 8), Color(0.62, 0.61, 0.52), 0.88)
+    _apply_generated_pbr(island_path, "sidewalk", 0.86)
     for x in range(-34, 35, 17):
         _box(self, Vector3(float(x), 1.6, -269), Vector3(2.0, 3.2, 2.0), Color(0.28, 0.34, 0.25), 0.95)
         _box(self, Vector3(float(x), 3.5, -269), Vector3(6.0, 1.4, 6.0), Color(0.12, 0.29, 0.16), 0.96)
