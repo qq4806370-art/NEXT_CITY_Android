@@ -455,16 +455,30 @@ func _build_traffic() -> void:
 
 func _build_pedestrians() -> void:
     var colors := [Color(0.82, 0.42, 0.20), Color(0.18, 0.42, 0.72), Color(0.72, 0.72, 0.62), Color(0.24, 0.55, 0.38)]
+    var skin_colors := [Color(0.66, 0.43, 0.31), Color(0.84, 0.65, 0.49), Color(0.48, 0.31, 0.23)]
     for i in range(pedestrian_count):
         var person := Node3D.new()
         add_child(person)
         var side := -1.0 if i % 2 == 0 else 1.0
         person.position = Vector3(side * 8.8, 0.0, -175.0 + float(i) * 48.0)
-        _box(person, Vector3(0, 0.95, 0), Vector3(0.48, 0.85, 0.30), colors[i % colors.size()])
-        _box(person, Vector3(0, 1.55, 0), Vector3(0.36, 0.38, 0.34), Color(0.72, 0.53, 0.39))
-        _box(person, Vector3(-0.13, 0.30, 0), Vector3(0.14, 0.58, 0.16), Color(0.12, 0.14, 0.17))
-        _box(person, Vector3(0.13, 0.30, 0), Vector3(0.14, 0.58, 0.16), Color(0.12, 0.14, 0.17))
-        pedestrians.append({"node": person, "speed": 1.0 + float(i % 3) * 0.25, "phase": float(i) * 0.7})
+        _capsule_part(person, Vector3(0, 1.12, 0), 0.25, 0.92, colors[i % colors.size()])
+        var head := MeshInstance3D.new()
+        var head_mesh := SphereMesh.new()
+        head_mesh.radius = 0.21
+        head_mesh.height = 0.42
+        head.mesh = head_mesh
+        var head_mat := StandardMaterial3D.new()
+        head_mat.albedo_color = skin_colors[i % skin_colors.size()]
+        head.material_override = head_mat
+        head.position = Vector3(0, 1.82, -0.015)
+        person.add_child(head)
+        var limbs: Array[Node3D] = [
+            _capsule_part(person, Vector3(-0.34, 1.16, 0), 0.095, 0.76, colors[i % colors.size()]),
+            _capsule_part(person, Vector3(0.34, 1.16, 0), 0.095, 0.76, colors[i % colors.size()]),
+            _capsule_part(person, Vector3(-0.14, 0.46, 0), 0.115, 0.78, Color(0.075, 0.09, 0.12)),
+            _capsule_part(person, Vector3(0.14, 0.46, 0), 0.115, 0.78, Color(0.075, 0.09, 0.12))
+        ]
+        pedestrians.append({"node": person, "limbs": limbs, "speed": 1.0 + float(i % 3) * 0.25, "phase": float(i) * 0.7})
 
 func _capsule_part(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color) -> MeshInstance3D:
     var part := MeshInstance3D.new()
@@ -791,6 +805,12 @@ func _process(delta: float) -> void:
         if person.position.z > 220.0:
             person.position.z = -220.0
         person.position.y = 0.025 * sin(elapsed * 5.0 + float(entry["phase"]))
+        var pedestrian_gait := sin(elapsed * 7.0 + float(entry["phase"]))
+        var pedestrian_limbs: Array = entry["limbs"]
+        pedestrian_limbs[0].rotation.x = pedestrian_gait * 0.48
+        pedestrian_limbs[1].rotation.x = -pedestrian_gait * 0.48
+        pedestrian_limbs[2].rotation.x = -pedestrian_gait * 0.62
+        pedestrian_limbs[3].rotation.x = pedestrian_gait * 0.62
 
     mission_elapsed += delta
     var mission_position: Vector3 = car.position if driving_mode else player_character.position
