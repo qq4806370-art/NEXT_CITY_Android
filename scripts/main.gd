@@ -432,6 +432,12 @@ func _build_waterfront() -> void:
     # Island promenade and planted public space.
     var promenade := _box(self, Vector3(0, 0.05, -270), Vector3(112, 0.35, 28), Color(0.42, 0.43, 0.38), 0.9)
     _apply_generated_pbr(promenade, "sidewalk", 0.86)
+    var beach_sand := _box(self, Vector3(-54.0, -0.02, -286.0), Vector3(18.0, 0.18, 22.0), Color(0.68, 0.60, 0.43), 0.96)
+    _apply_generated_pbr(beach_sand, "sand", 0.94)
+    var planted_lawn := _box(self, Vector3(42.0, 0.04, -270.0), Vector3(20.0, 0.16, 17.0), Color(0.20, 0.34, 0.17), 0.98)
+    _apply_generated_pbr(planted_lawn, "grass", 0.96)
+    var tree_canopy := _box(self, Vector3(42.0, 3.5, -270.0), Vector3(7.0, 5.0, 7.0), Color(0.12, 0.28, 0.12), 0.96)
+    _apply_generated_pbr(tree_canopy, "foliage", 0.92)
     var island_path := _box(self, Vector3(0, 0.28, -280), Vector3(78, 0.18, 8), Color(0.62, 0.61, 0.52), 0.88)
     _apply_generated_pbr(island_path, "sidewalk", 0.86)
     for x in range(-34, 35, 17):
@@ -1225,8 +1231,10 @@ func _build_ferry_terminal() -> void:
     terminal.position = Vector3(0, 0.0, -253.0)
     add_child(terminal)
 
-    _box(terminal, Vector3(0, 0.22, 0), Vector3(48.0, 0.44, 17.0), Color(0.48, 0.51, 0.50), 0.72)
-    _box(terminal, Vector3(0, 3.9, -1.8), Vector3(39.0, 0.34, 12.0), Color(0.12, 0.20, 0.25), 0.3)
+    var terminal_floor := _box(terminal, Vector3(0, 0.22, 0), Vector3(48.0, 0.44, 17.0), Color(0.48, 0.51, 0.50), 0.72)
+    _apply_generated_pbr(terminal_floor, "marble", 0.24)
+    var terminal_roof := _box(terminal, Vector3(0, 3.9, -1.8), Vector3(39.0, 0.34, 12.0), Color(0.12, 0.20, 0.25), 0.3)
+    _apply_generated_pbr(terminal_roof, "roof_tile", 0.82)
     _box(terminal, Vector3(0, 4.12, -1.8), Vector3(36.0, 0.10, 10.0), Color(0.30, 0.43, 0.48), 0.22)
 
     # Glazed waiting hall with structural mullions and a visible entrance.
@@ -1322,7 +1330,8 @@ func _build_container_terminal() -> void:
     # Working-looking container port district beside the bay: stacked freight,
     # quay edge, gantry cranes, service vehicles and illuminated yard lanes.
     var yard_center := Vector3(150.0, 0.0, -218.0)
-    _box(self, Vector3(150.0, 0.12, -220.0), Vector3(142.0, 0.28, 74.0), Color(0.24, 0.28, 0.29), 0.88)
+    var container_yard := _box(self, Vector3(150.0, 0.12, -220.0), Vector3(142.0, 0.28, 74.0), Color(0.24, 0.28, 0.29), 0.88)
+    _apply_generated_pbr(container_yard, "ceramic_panel", 0.34, 0.08)
     _box(self, Vector3(150.0, 0.34, -255.0), Vector3(142.0, 0.5, 4.0), Color(0.38, 0.42, 0.43), 0.62)
     # Painted traffic lanes and numbered loading bays.
     for x in range(88, 213, 16):
@@ -1351,10 +1360,12 @@ func _build_container_terminal() -> void:
         add_child(crane)
         var steel := Color(0.82, 0.48, 0.12)
         for side in [-1.0, 1.0]:
-            _box(crane, Vector3(side * 12.0, 14.0, 0.0), Vector3(1.4, 28.0, 1.5), steel, 0.34)
+            var crane_leg := _box(crane, Vector3(side * 12.0, 14.0, 0.0), Vector3(1.4, 28.0, 1.5), steel, 0.34)
+            _apply_generated_pbr(crane_leg, "painted_steel", 0.42, 0.48)
             _box(crane, Vector3(side * 12.0, 1.0, 0.0), Vector3(5.0, 1.8, 6.0), Color(0.18, 0.20, 0.21), 0.55)
             _box(crane, Vector3(side * 12.0, 8.0, 0.0), Vector3(0.25, 16.0, 0.25), Color(0.34, 0.30, 0.24), 0.6)
-        _box(crane, Vector3(0.0, 28.0, 0.0), Vector3(28.0, 1.5, 2.0), steel, 0.34)
+        var crane_boom := _box(crane, Vector3(0.0, 28.0, 0.0), Vector3(28.0, 1.5, 2.0), steel, 0.34)
+        _apply_generated_pbr(crane_boom, "weathered_steel", 0.76, 0.35)
         _box(crane, Vector3(-5.0, 32.0, 0.0), Vector3(38.0, 1.2, 2.0), steel, 0.34)
         _box(crane, Vector3(12.0, 30.0, 0.0), Vector3(1.2, 5.0, 2.0), Color(0.18, 0.21, 0.23), 0.38)
         _box(crane, Vector3(-4.0, 19.0, 0.0), Vector3(1.0, 18.0, 1.0), Color(0.24, 0.27, 0.28), 0.45)
@@ -1383,9 +1394,12 @@ func _build_harbor_cargo_ship() -> void:
     add_child(ship)
 
     # Deep hull, waterline stripe, deck and raised bow.
-    _box(ship, Vector3(0.0, 1.45, 0.0), Vector3(22.0, 2.9, 88.0), Color(0.075, 0.13, 0.19), 0.34)
-    _box(ship, Vector3(0.0, 2.85, 0.0), Vector3(21.4, 0.28, 84.0), Color(0.72, 0.16, 0.11), 0.42)
-    _box(ship, Vector3(0.0, 3.15, -2.0), Vector3(20.0, 0.35, 73.0), Color(0.22, 0.25, 0.27), 0.62)
+    var ship_hull := _box(ship, Vector3(0.0, 1.45, 0.0), Vector3(22.0, 2.9, 88.0), Color(0.075, 0.13, 0.19), 0.34)
+    _apply_generated_pbr(ship_hull, "ship_hull", 0.48, 0.32)
+    var ship_waterline := _box(ship, Vector3(0.0, 2.85, 0.0), Vector3(21.4, 0.28, 84.0), Color(0.72, 0.16, 0.11), 0.42)
+    _apply_generated_pbr(ship_waterline, "copper", 0.32, 0.62)
+    var ship_deck := _box(ship, Vector3(0.0, 3.15, -2.0), Vector3(20.0, 0.35, 73.0), Color(0.22, 0.25, 0.27), 0.62)
+    _apply_generated_pbr(ship_deck, "timber_deck", 0.78)
     _box(ship, Vector3(0.0, 3.15, -41.0), Vector3(18.0, 0.55, 5.0), Color(0.78, 0.80, 0.78), 0.38)
 
     # Six bays of stacked freight containers, each with visible corner posts
