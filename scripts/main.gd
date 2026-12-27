@@ -54,6 +54,7 @@ func _ready() -> void:
     _build_marina_fleet()
     _build_ferry_terminal()
     _build_metro_corridor()
+    _build_container_terminal()
     _build_city_props()
     _build_checkpoints()
     _build_traffic_lights()
@@ -1083,3 +1084,57 @@ func _build_metro_corridor() -> void:
         if car_index < 4:
             _box(train, Vector3(cx + 7.0, 0.0, 0.0), Vector3(0.5, 2.6, 2.4), Color(0.14, 0.17, 0.19), 0.6)
     _emissive_box(train, Vector3(35.8, 0.0, 1.72), Vector3(0.16, 0.34, 0.08), Color(1.0, 0.24, 0.08))
+
+func _build_container_terminal() -> void:
+    # Working-looking container port district beside the bay: stacked freight,
+    # quay edge, gantry cranes, service vehicles and illuminated yard lanes.
+    var yard_center := Vector3(150.0, 0.0, -218.0)
+    _box(self, Vector3(150.0, 0.12, -220.0), Vector3(142.0, 0.28, 74.0), Color(0.24, 0.28, 0.29), 0.88)
+    _box(self, Vector3(150.0, 0.34, -255.0), Vector3(142.0, 0.5, 4.0), Color(0.38, 0.42, 0.43), 0.62)
+    # Painted traffic lanes and numbered loading bays.
+    for x in range(88, 213, 16):
+        _box(self, Vector3(float(x), 0.31, -220.0), Vector3(0.16, 0.025, 58.0), Color(0.88, 0.72, 0.28), 0.7)
+        _box(self, Vector3(float(x), 0.33, -247.0), Vector3(8.0, 0.025, 0.16), Color(0.92, 0.92, 0.84), 0.7)
+    var container_colors := [
+        Color(0.68, 0.19, 0.12), Color(0.12, 0.29, 0.42),
+        Color(0.72, 0.48, 0.13), Color(0.16, 0.38, 0.29),
+        Color(0.48, 0.51, 0.54), Color(0.55, 0.22, 0.24)
+    ]
+    for row in range(4):
+        for col in range(7):
+            var x := 96.0 + float(col) * 17.0
+            var z := -238.0 + float(row) * 13.0
+            var color: Color = container_colors[(row * 3 + col) % container_colors.size()]
+            var height := 2.8 if (row + col) % 3 != 0 else 5.6
+            _box(self, Vector3(x, height * 0.5 + 0.35, z), Vector3(14.2, height, 11.2), color, 0.72)
+            for rib in range(1, 8):
+                _box(self, Vector3(x - 6.6 + float(rib) * 1.8, height * 0.5 + 0.35, z + 5.67), Vector3(0.075, height - 0.18, 0.045), Color(0.82, 0.82, 0.78), 0.5)
+            _box(self, Vector3(x, height + 0.44, z), Vector3(13.8, 0.12, 10.8), Color(0.10, 0.12, 0.13), 0.84)
+
+    # Two ship-to-shore gantry cranes, with lattice-like legs and long booms.
+    for crane_x in [112.0, 190.0]:
+        var crane := Node3D.new()
+        crane.position = Vector3(crane_x, 0.0, -258.0)
+        add_child(crane)
+        var steel := Color(0.82, 0.48, 0.12)
+        for side in [-1.0, 1.0]:
+            _box(crane, Vector3(side * 12.0, 14.0, 0.0), Vector3(1.4, 28.0, 1.5), steel, 0.34)
+            _box(crane, Vector3(side * 12.0, 1.0, 0.0), Vector3(5.0, 1.8, 6.0), Color(0.18, 0.20, 0.21), 0.55)
+            _box(crane, Vector3(side * 12.0, 8.0, 0.0), Vector3(0.25, 16.0, 0.25), Color(0.34, 0.30, 0.24), 0.6)
+        _box(crane, Vector3(0.0, 28.0, 0.0), Vector3(28.0, 1.5, 2.0), steel, 0.34)
+        _box(crane, Vector3(-5.0, 32.0, 0.0), Vector3(38.0, 1.2, 2.0), steel, 0.34)
+        _box(crane, Vector3(12.0, 30.0, 0.0), Vector3(1.2, 5.0, 2.0), Color(0.18, 0.21, 0.23), 0.38)
+        _box(crane, Vector3(-4.0, 19.0, 0.0), Vector3(1.0, 18.0, 1.0), Color(0.24, 0.27, 0.28), 0.45)
+        _box(crane, Vector3(-4.0, 9.0, 0.0), Vector3(3.0, 0.7, 3.0), Color(0.14, 0.16, 0.17), 0.4)
+        for lamp_x in [-10.0, 0.0, 10.0]:
+            _emissive_box(crane, Vector3(lamp_x, 27.0, 1.15), Vector3(0.5, 0.3, 0.12), Color(1.0, 0.72, 0.28))
+
+    # Port administration building, security gate and quay bollards.
+    _box(self, Vector3(218.0, 4.0, -202.0), Vector3(22.0, 8.0, 25.0), Color(0.32, 0.39, 0.42), 0.5)
+    _box(self, Vector3(218.0, 5.0, -189.2), Vector3(18.0, 4.0, 0.18), Color(0.035, 0.18, 0.24), 0.16)
+    _box(self, Vector3(218.0, 8.2, -202.0), Vector3(24.0, 0.5, 27.0), Color(0.15, 0.20, 0.23), 0.38)
+    _box(self, Vector3(150.0, 1.2, -181.0), Vector3(140.0, 0.4, 2.0), Color(0.40, 0.44, 0.46), 0.5)
+    for x in range(84, 221, 12):
+        _cylinder_part(self, Vector3(float(x), 0.8, -182.0), 0.32, 1.6, Color(0.18, 0.20, 0.21))
+    for x in [92.0, 208.0]:
+        _emissive_box(self, Vector3(x, 5.0, -181.0), Vector3(0.22, 7.0, 0.22), Color(0.98, 0.72, 0.30))
