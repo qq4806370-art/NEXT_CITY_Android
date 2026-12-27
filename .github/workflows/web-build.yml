@@ -1,4 +1,4 @@
-name: Build and publish NEXT CITY Web
+name: Build NEXT CITY Web Playtest
 
 on:
   push:
@@ -6,21 +6,17 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: next-city-web-pages
+  group: next-city-web-playtest
   cancel-in-progress: true
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  actions: write
 
 jobs:
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -61,22 +57,18 @@ jobs:
           set -o pipefail
           godot --headless --verbose --path . --export-release "Web" build/web/index.html 2>&1 | tee build/web/export.log
           if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:" build/web/export.log; then
-            echo "Web export reported errors; refusing to publish."
+            echo "Web export reported errors; refusing to package."
             exit 1
           fi
           test -s build/web/index.html
-          touch build/web/.nojekyll
           du -sh build/web
-          find build/web -maxdepth 1 -type f -printf '%f %s bytes\n'
+          find build/web -maxdepth 1 -type f -printf '%f %s bytes\\n'
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - name: Package personal browser playtest
+        uses: actions/upload-artifact@v4
         with:
-          path: build/web
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          name: NEXT-CITY-Web-Playtest
+          path: build/web/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
