@@ -383,7 +383,7 @@ func _build_car() -> void:
     camera.fov = 76.0
     camera.far = 1200.0
     car.add_child(camera)
-    camera.look_at(Vector3(0.0, 8.0, -55.0), Vector3.UP)
+    camera.look_at(Vector3(0.0, -8.0, -55.0), Vector3.UP)
 
 func _build_traffic() -> void:
     var colors := [Color(0.12, 0.35, 0.72), Color(0.78, 0.78, 0.72), Color(0.12, 0.48, 0.32), Color(0.72, 0.48, 0.12), Color(0.28, 0.28, 0.32)]
