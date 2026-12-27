@@ -385,7 +385,8 @@ func _build_city() -> void:
                 _add_tower_windows(building, w, h, d)
                 _add_tower_facade_details(building, w, h, d)
                 # Rooftop mechanical penthouse and perimeter crown add skyline variation.
-                _box(building, Vector3(0, h + 1.15, 0), Vector3(w * 0.42, 1.6, d * 0.42), Color(0.12, 0.16, 0.19), 0.58)
+                var rooftop_plant := _box(building, Vector3(0, h + 1.15, 0), Vector3(w * 0.42, 1.6, d * 0.42), Color(0.12, 0.16, 0.19), 0.58)
+                _apply_generated_pbr(rooftop_plant, "roof_membrane", 0.74)
                 _box(building, Vector3(0, h + 2.05, 0), Vector3(w * 0.52, 0.16, d * 0.52), Color(0.34, 0.42, 0.47), 0.32)
 
     # Make the downtown skyline unmistakably visible from the spawn road.
