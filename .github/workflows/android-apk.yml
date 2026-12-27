@@ -68,7 +68,7 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/NEXT_CITY-Android-debug.apk
+          godot --headless --verbose --path . --export-debug "Android" build/NEXT_CITY-Android-debug.apk
 
       - name: Verify APK
         run: |
