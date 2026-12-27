@@ -52,6 +52,7 @@ func _ready() -> void:
     _build_city()
     _build_waterfront()
     _build_marina_fleet()
+    _build_ferry_terminal()
     _build_city_props()
     _build_checkpoints()
     _build_traffic_lights()
@@ -979,3 +980,55 @@ func _build_marina_fleet() -> void:
         _box(vessel, Vector3(1.75, 1.62, 1.0), Vector3(0.08, 0.9, 5.2), Color(0.54, 0.60, 0.62), 0.38)
         _cylinder_part(vessel, Vector3(0, 3.65, 0.2), 0.055, 1.6, Color(0.72, 0.76, 0.78))
         _emissive_box(vessel, Vector3(0, 3.55, -0.1), Vector3(0.22, 0.12, 0.22), Color(0.92, 0.82, 0.54))
+
+
+func _build_ferry_terminal() -> void:
+    # Waterfront passenger terminal: a recognizable public destination with
+    # covered boarding lanes, glazed waiting hall and illuminated wayfinding.
+    var terminal := Node3D.new()
+    terminal.name = "WaterfrontFerryTerminal"
+    terminal.position = Vector3(0, 0.0, -253.0)
+    add_child(terminal)
+
+    _box(terminal, Vector3(0, 0.22, 0), Vector3(48.0, 0.44, 17.0), Color(0.48, 0.51, 0.50), 0.72)
+    _box(terminal, Vector3(0, 3.9, -1.8), Vector3(39.0, 0.34, 12.0), Color(0.12, 0.20, 0.25), 0.3)
+    _box(terminal, Vector3(0, 4.12, -1.8), Vector3(36.0, 0.10, 10.0), Color(0.30, 0.43, 0.48), 0.22)
+
+    # Glazed waiting hall with structural mullions and a visible entrance.
+    for x in range(-17, 18, 4):
+        _box(terminal, Vector3(float(x), 2.0, -5.6), Vector3(0.16, 3.6, 0.16), Color(0.28, 0.36, 0.40), 0.34)
+        if abs(x) > 2:
+            var pane := _box(terminal, Vector3(float(x) + 2.0, 2.0, -5.58), Vector3(3.75, 3.15, 0.055), Color(0.20, 0.40, 0.49), 0.16)
+            var pane_mat := StandardMaterial3D.new()
+            pane_mat.albedo_color = Color(0.28, 0.52, 0.61, 0.42)
+            pane_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+            pane_mat.metallic = 0.18
+            pane_mat.roughness = 0.12
+            pane.material_override = pane_mat
+
+    _box(terminal, Vector3(0, 1.65, -5.42), Vector3(4.0, 3.2, 0.12), Color(0.07, 0.17, 0.22), 0.22)
+    _box(terminal, Vector3(0, 3.25, -5.30), Vector3(5.0, 0.18, 0.16), Color(0.62, 0.72, 0.74), 0.28)
+
+    # Passenger canopy, supports, queue rails and ticket kiosks.
+    for x in [-20.0, -10.0, 10.0, 20.0]:
+        _box(terminal, Vector3(x, 2.55, 4.2), Vector3(0.28, 5.1, 0.28), Color(0.30, 0.38, 0.42), 0.34)
+    _box(terminal, Vector3(0, 5.15, 4.2), Vector3(46.0, 0.28, 7.2), Color(0.10, 0.18, 0.23), 0.3)
+    _emissive_box(terminal, Vector3(0, 4.96, 7.55), Vector3(42.0, 0.06, 0.08), Color(0.22, 0.62, 0.82))
+
+    for x in [-12.0, -6.0, 6.0, 12.0]:
+        _box(terminal, Vector3(x, 0.68, 5.2), Vector3(0.10, 1.35, 0.10), Color(0.52, 0.60, 0.62), 0.34)
+        _box(terminal, Vector3(x, 1.28, 5.2), Vector3(0.10, 0.10, 0.10), Color(0.90, 0.68, 0.30), 0.26)
+
+    for x in [-5.5, 0.0, 5.5]:
+        var kiosk := Node3D.new()
+        kiosk.position = Vector3(x, 0.0, 1.0)
+        terminal.add_child(kiosk)
+        _box(kiosk, Vector3(0, 1.0, 0), Vector3(1.7, 2.0, 1.0), Color(0.12, 0.22, 0.28), 0.34)
+        _box(kiosk, Vector3(0, 1.55, 0.53), Vector3(1.25, 0.62, 0.06), Color(0.06, 0.32, 0.46), 0.18)
+        _emissive_box(kiosk, Vector3(0, 1.98, 0.53), Vector3(0.75, 0.045, 0.05), Color(0.30, 0.72, 0.94))
+
+    # Platform edge markers and a large terminal identity sign.
+    for x in range(-21, 22, 3):
+        _box(terminal, Vector3(float(x), 0.48, 8.0), Vector3(1.5, 0.035, 0.22), Color(0.88, 0.72, 0.34), 0.6)
+    _box(terminal, Vector3(0, 6.65, -1.7), Vector3(13.0, 1.25, 0.22), Color(0.035, 0.12, 0.18), 0.3)
+    _emissive_box(terminal, Vector3(0, 6.68, -1.55), Vector3(10.8, 0.10, 0.08), Color(0.25, 0.72, 0.92))
