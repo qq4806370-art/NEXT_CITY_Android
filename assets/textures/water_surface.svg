@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048">
+<defs>
+ <linearGradient id="sea" x2=".2" y2="1"><stop stop-color="#16445c"/><stop offset=".48" stop-color="#0d344d"/><stop offset="1" stop-color="#08283e"/></linearGradient>
+ <pattern id="waves" width="320" height="180" patternUnits="userSpaceOnUse">
+  <path d="M-30 35q40 -22 80 0t80 0t80 0t80 0t80 0M-20 92q35 -18 70 0t70 0t70 0t70 0t70 0M0 148q48 -25 96 0t96 0t96 0t96 0" fill="none" stroke="#75b4c3" stroke-opacity=".28" stroke-width="4"/>
+  <path d="M35 54q30 -10 60 0m100 57q28 -9 56 0m-8 -93q25 -8 50 0" fill="none" stroke="#b4d5d9" stroke-opacity=".22" stroke-width="2"/>
+ </pattern>
+ <pattern id="sparkle" width="137" height="137" patternUnits="userSpaceOnUse"><circle cx="18" cy="28" r="2" fill="#d6edf0" opacity=".45"/><circle cx="98" cy="73" r="3" fill="#9acbd4" opacity=".3"/><path d="M55 112h18" stroke="#d6edf0" opacity=".25" stroke-width="2"/></pattern>
+</defs>
+<rect width="2048" height="2048" fill="url(#sea)"/><rect width="2048" height="2048" fill="url(#waves)"/><rect width="2048" height="2048" fill="url(#sparkle)"/>
+</svg>
