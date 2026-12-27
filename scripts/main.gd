@@ -100,7 +100,7 @@ func _build_city() -> void:
     for gx in range(-radius, radius + 1):
         var x := float(gx) * BLOCK
         _box(self, Vector3(x, 0.03, 0), Vector3(ROAD, 0.12, 460), Color(0.065, 0.075, 0.085))
-    for gz in range(-RADIUS, RADIUS + 1):
+    for gz in range(-radius, radius + 1):
         var z := float(gz) * BLOCK
         _box(self, Vector3(0, 0.035, z), Vector3(460, 0.12, ROAD), Color(0.065, 0.075, 0.085))
 
