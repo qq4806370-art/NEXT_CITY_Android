@@ -20,6 +20,9 @@ materials = {
     "water": ((23, 75, 101), 0.20, "wave"),
     "brick": ((126, 91, 77), 0.88, "brick"),
     "asphalt_wet": ((48, 57, 63), 0.38, "grain"),
+    "facade_stone": ((104, 119, 128), 0.62, "panel"),
+    "sidewalk": ((156, 151, 137), 0.86, "pavers"),
+    "roof_membrane": ((72, 81, 88), 0.74, "roof"),
 }
 rng = np.random.default_rng(20261227)
 
@@ -48,6 +51,20 @@ for name, (base, rough, pattern) in materials.items():
         detail = np.sin(Y * 0.42) * 5 + np.sin(Y * 0.09) * 3
     elif pattern == "wave":
         detail = wave * 13 + np.sin(Y * (2 * math.pi / 997)) * 5
+    elif pattern == "panel":
+        u = np.minimum(X % 1024, 1024 - X % 1024)
+        v = np.minimum(Y % 768, 768 - Y % 768)
+        fasteners = (np.sin(X * (2 * math.pi / 128)) > 0.985) & (np.sin(Y * (2 * math.pi / 128)) > 0.985)
+        detail = -16.0 * ((u < 7) | (v < 7)).astype(np.float32) + 5.0 * fasteners.astype(np.float32) + medium * 3.0
+    elif pattern == "pavers":
+        row = np.floor(Y / 128)
+        offset = (row % 2) * 128
+        seam_x = np.minimum((X + offset) % 256, 256 - ((X + offset) % 256))
+        seam_y = np.minimum(Y % 128, 128 - (Y % 128))
+        detail = -20.0 * ((seam_x < 4) | (seam_y < 4)).astype(np.float32) + medium * 2.5
+    elif pattern == "roof":
+        rib = np.minimum(X % 96, 96 - X % 96)
+        detail = -11.0 * (rib < 4).astype(np.float32) + np.sin(Y * (2 * math.pi / 640)) * 3.0 + fine * 2.0
     elif pattern == "brick":
         row = np.floor(Y / 192)
         offset = (row % 2) * 256
