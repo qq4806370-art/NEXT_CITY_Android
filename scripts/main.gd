@@ -736,6 +736,7 @@ func _process(delta: float) -> void:
     var active_throttle := maxf(throttle, 1.0 if key_gas else 0.0)
     var active_brake := braking or key_brake
     steer = float(right_down or key_right) - float(left_down or key_left)
+    var previous_position := car.position
     if Input.is_key_pressed(KEY_R) and driving_mode:
         car.position = Vector3(0, 0.15, 0)
         car.rotation = Vector3.ZERO
@@ -749,7 +750,7 @@ func _process(delta: float) -> void:
             speed = move_toward(speed, active_throttle * MAX_SPEED, 12.0 * delta)
         var turn_factor: float = clampf(abs(speed) / MAX_SPEED, 0.12, 1.0)
         car.rotate_y(-steer * 1.55 * delta * turn_factor * (1.0 if speed >= 0.0 else -1.0))
-        var previous_position := car.position
+        previous_position = car.position
         car.translate(Vector3(0, 0, -speed * delta))
         car.position.x = clamp(car.position.x, -222.0, 222.0)
         car.position.z = clamp(car.position.z, -300.0, 222.0)
@@ -793,7 +794,7 @@ func _process(delta: float) -> void:
             vehicle.position.z = -225.0
         elif vehicle.position.z < -225.0:
             vehicle.position.z = 225.0
-        if collision_cooldown <= 0.0 and Vector2(car.position.x - vehicle.position.x, car.position.z - vehicle.position.z).length() < 3.4:
+        if driving_mode and collision_cooldown <= 0.0 and Vector2(car.position.x - vehicle.position.x, car.position.z - vehicle.position.z).length() < 3.4:
             # Roll back the player car so a traffic impact cannot leave vehicles interpenetrating.
             car.position = previous_position
             speed = 0.0
