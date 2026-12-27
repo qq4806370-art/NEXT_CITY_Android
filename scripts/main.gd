@@ -46,6 +46,71 @@ var completed_routes := 0
 var credits := 0
 var mission_best_time := 0.0
 
+var fuel_level := 100.0
+var vehicle_condition := 100.0
+var service_button: Button
+var service_hint: Label
+var service_stations: Array[Vector3] = []
+
+func _build_service_stations() -> void:
+    service_stations = [Vector3(-84.0, 0.0, 0.0), Vector3(84.0, 0.0, 84.0), Vector3(126.0, 0.0, -168.0)]
+    for i in range(service_stations.size()):
+        var station := Node3D.new()
+        station.name = "CityServiceHub_%02d" % (i + 1)
+        station.position = service_stations[i]
+        add_child(station)
+        _box(station, Vector3(0, 0.16, 0), Vector3(27.0, 0.32, 19.0), Color(0.24, 0.27, 0.28), 0.82)
+        _box(station, Vector3(0, 5.1, -4.0), Vector3(22.0, 0.42, 10.0), Color(0.08, 0.20, 0.27), 0.28)
+        for x in [-9.0, 9.0]:
+            _box(station, Vector3(x, 2.55, -4.0), Vector3(0.32, 5.1, 0.32), Color(0.60, 0.66, 0.68), 0.32)
+        for x in [-7.0, 0.0, 7.0]:
+            var pump := Node3D.new()
+            pump.position = Vector3(x, 0.0, 3.0)
+            station.add_child(pump)
+            _box(pump, Vector3(0, 0.92, 0), Vector3(1.15, 1.84, 0.82), Color(0.82, 0.84, 0.82), 0.3)
+            _box(pump, Vector3(0, 1.25, 0.43), Vector3(0.78, 0.48, 0.05), Color(0.025, 0.12, 0.17), 0.18)
+            _emissive_box(pump, Vector3(0, 1.65, 0.44), Vector3(0.46, 0.08, 0.05), Color(0.18, 0.82, 1.0))
+            _cylinder_part(pump, Vector3(0.63, 0.82, -0.1), 0.055, 1.2, Color(0.08, 0.10, 0.11))
+        _box(station, Vector3(0, 3.0, -10.0), Vector3(8.0, 5.8, 0.5), Color(0.12, 0.16, 0.19), 0.35)
+        _emissive_box(station, Vector3(0, 5.5, -9.68), Vector3(6.8, 0.16, 0.08), Color(0.16, 0.72, 1.0))
+        _box(station, Vector3(0, 0.72, -7.0), Vector3(13.0, 1.4, 5.0), Color(0.20, 0.28, 0.31), 0.48)
+
+func _use_service_station() -> void:
+    if not driving_mode:
+        status_label.text = "请先驾驶车辆使用加油 / 维修服务"
+        return
+    var nearest := 999999.0
+    for station_position in service_stations:
+        nearest = minf(nearest, Vector2(car.position.x - station_position.x, car.position.z - station_position.z).length())
+    if nearest > 19.0:
+        status_label.text = "驶入服务站范围内再进行补给"
+        return
+    var fuel_cost := int(ceil((100.0 - fuel_level) * 2.0))
+    var repair_cost := int(ceil((100.0 - vehicle_condition) * 3.0))
+    var total_cost := fuel_cost + repair_cost
+    if credits < total_cost:
+        status_label.text = "余额不足  •  需要 %d CR" % total_cost
+        return
+    credits -= total_cost
+    fuel_level = 100.0
+    vehicle_condition = 100.0
+    speed = 0.0
+    _save_progress()
+    status_label.text = "补给完成  •  -%d CR" % total_cost
+
+func _update_service_ui() -> void:
+    if service_hint == null:
+        return
+    var position_now: Vector3 = car.position if driving_mode else player_character.position
+    var nearest := 999999.0
+    for station_position in service_stations:
+        nearest = minf(nearest, Vector2(position_now.x - station_position.x, position_now.z - station_position.z).length())
+    var in_range := nearest <= 19.0
+    service_hint.text = "FUEL %d%%  •  VEHICLE %d%%  •  %s" % [int(fuel_level), int(vehicle_condition), "SERVICE NEARBY" if in_range else "FIND A SERVICE HUB"]
+    if service_button != null:
+        service_button.disabled = not in_range or not driving_mode
+        service_button.text = "加油 / 维修  ·  %d CR" % (int(ceil((100.0 - fuel_level) * 2.0)) + int(ceil((100.0 - vehicle_condition) * 3.0)))
+
 func _ready() -> void:
     _load_quality_profile()
     _load_progress()
@@ -58,6 +123,7 @@ func _ready() -> void:
     _build_container_terminal()
     _build_rooftop_helipad()
     _build_city_props()
+    _build_service_stations()
     _build_checkpoints()
     _build_traffic_lights()
     _build_car()
@@ -741,6 +807,20 @@ func _build_ui() -> void:
     layer.add_child(objective_label)
 
     _build_content_catalog(layer)
+    service_hint = Label.new()
+    service_hint.position = Vector2(18, 152)
+    service_hint.add_theme_font_size_override("font_size", 11)
+    service_hint.add_theme_color_override("font_color", Color(0.98, 0.78, 0.38))
+    layer.add_child(service_hint)
+    service_button = Button.new()
+    service_button.text = "加油 / 维修"
+    service_button.position = Vector2(-174, 122)
+    service_button.anchor_left = 1.0
+    service_button.anchor_right = 1.0
+    service_button.custom_minimum_size = Vector2(156, 44)
+    service_button.disabled = true
+    service_button.pressed.connect(_use_service_station)
+    layer.add_child(service_button)
 
     mode_button = Button.new()
     mode_button.text = "下车 / 步行"
@@ -963,6 +1043,15 @@ func _process(delta: float) -> void:
         pedestrian_limbs[2].rotation.x = -pedestrian_gait * 0.62
         pedestrian_limbs[3].rotation.x = pedestrian_gait * 0.62
 
+    if driving_mode:
+        fuel_level = maxf(0.0, fuel_level - abs(speed) * delta * 0.00115)
+        if active_brake and abs(speed) > 2.0:
+            vehicle_condition = maxf(0.0, vehicle_condition - delta * 0.018)
+        if fuel_level <= 0.0:
+            speed = move_toward(speed, 0.0, 16.0 * delta)
+        if vehicle_condition <= 0.0:
+            speed = move_toward(speed, minf(speed, 8.0), 10.0 * delta)
+    _update_service_ui()
     mission_elapsed += delta
     var mission_position: Vector3 = car.position if driving_mode else player_character.position
     var target: Vector3 = checkpoints[checkpoint_index]
