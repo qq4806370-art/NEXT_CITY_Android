@@ -306,8 +306,11 @@ func _setup_world() -> void:
     # Higher-quality desktop profile: smoother geometry edges and richer lighting.
     # Android keeps the lightweight profile unless the user explicitly selects High.
     var viewport := get_viewport()
-    viewport.msaa_3d = Viewport.MSAA_4X if quality_profile == "high" else Viewport.MSAA_DISABLED
-    viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality_profile == "high" else Viewport.SCREEN_SPACE_AA_DISABLED
+    viewport.msaa_3d = Viewport.MSAA_4X if quality_profile == "high" and not OS.has_feature("android") else Viewport.MSAA_DISABLED
+    viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if quality_profile == "high" and not OS.has_feature("android") else Viewport.SCREEN_SPACE_AA_DISABLED
+    # Render 3D at a lower internal resolution on Adreno 610, then upscale.
+    # This reduces fragment workload while keeping UI crisp at native resolution.
+    viewport.scaling_3d_scale = 0.75 if OS.has_feature("android") else 1.0
 
     world_environment = WorldEnvironment.new()
     var env := Environment.new()
