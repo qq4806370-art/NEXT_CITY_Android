@@ -8,6 +8,7 @@ on:
       - "tools/build_waterfront_assets.py"
       - "tools/build_downtown_assets.py"
       - "tools/build_vehicle_assets.py"
+      - "tools/build_pedestrian_assets.py"
       - "tools/package_content_pack.py"
       - ".github/workflows/coastal-content.yml"
   workflow_dispatch:
@@ -47,6 +48,11 @@ jobs:
           find build/content_source/vehicles -maxdepth 1 -type f -printf '%f %s bytes\\n'
           python3 -m json.tool build/content_source/vehicles/asset_manifest.json
 
+      - name: Build original pedestrian character models
+        run: |
+          python3 tools/build_pedestrian_assets.py --output build/content_source/people_animation
+          python3 -m json.tool build/content_source/people_animation/asset_manifest.json
+
       - name: Package and verify real content
         run: |
           mkdir -p build/packs
@@ -74,6 +80,12 @@ jobs:
           unzip -t build/packs/vehicles-v1.zip
           cat build/packs/vehicles-v1.zip.json
           sha256sum build/packs/vehicles-v1.zip
+          python3 tools/package_content_pack.py \\\
+            --source build/content_source/people_animation \\\
+            --output build/packs/people_animation-v1.zip
+          unzip -t build/packs/people_animation-v1.zip
+          cat build/packs/people_animation-v1.zip.json
+          sha256sum build/packs/people_animation-v1.zip
 
       - name: Publish versioned content pack
         env:
@@ -101,6 +113,12 @@ jobs:
           VEHICLES_INSTALLED_BYTES=$(python3 -c 'import json; print(json.load(open("build/packs/vehicles-v1.zip.json"))["installed_bytes"])')
           VEHICLES_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/vehicles-v1.zip"
           export VEHICLES_SHA VEHICLES_PACK_BYTES VEHICLES_INSTALLED_BYTES VEHICLES_URL
+
+          PEOPLE_SHA=$(sha256sum build/packs/people_animation-v1.zip | cut -d' ' -f1)
+          PEOPLE_PACK_BYTES=$(stat -c%s build/packs/people_animation-v1.zip)
+          PEOPLE_INSTALLED_BYTES=$(python3 -c 'import json; print(json.load(open("build/packs/people_animation-v1.zip.json"))["installed_bytes"])')
+          PEOPLE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/people_animation-v1.zip"
+          export PEOPLE_SHA PEOPLE_PACK_BYTES PEOPLE_INSTALLED_BYTES PEOPLE_URL
 
           PACK_SHA=$(sha256sum build/packs/coastal_core-v1.zip | cut -d' ' -f1)
           PACK_BYTES=$(stat -c%s build/packs/coastal_core-v1.zip)
@@ -131,6 +149,15 @@ jobs:
                       "sha256": os.environ["WATERFRONT_SHA"],
                       "archive_bytes": int(os.environ["WATERFRONT_PACK_BYTES"]),
                       "installed_bytes": int(os.environ["WATERFRONT_INSTALLED_BYTES"])
+                  })
+              if pack["id"] == "people_animation":
+                  pack.update({
+                      "status": "published",
+                      "version": 1,
+                      "url": os.environ["PEOPLE_URL"],
+                      "sha256": os.environ["PEOPLE_SHA"],
+                      "archive_bytes": int(os.environ["PEOPLE_PACK_BYTES"]),
+                      "installed_bytes": int(os.environ["PEOPLE_INSTALLED_BYTES"])
                   })
               if pack["id"] == "vehicles":
                   pack.update({
