@@ -240,7 +240,7 @@ func _build_vehicle_headlights() -> void:
 func _update_vehicle_signals() -> void:
     var blink_on := fposmod(elapsed, 0.9) < 0.45
     for i in range(turn_signal_lamps.size()):
-        var side_active := (turn_signal_mode == -1 and i % 2 == 0) or (turn_signal_mode == 1 and i % 2 == 1)
+        var side_active := (turn_signal_mode == -1 and i < 2) or (turn_signal_mode == 1 and i >= 2)
         var material := turn_signal_lamps[i].material_override as StandardMaterial3D
         material.emission_energy_multiplier = 2.8 if side_active and blink_on else 0.04
     for lamp in brake_lamps:
