@@ -51,6 +51,7 @@ func _ready() -> void:
     _setup_world()
     _build_city()
     _build_waterfront()
+    _build_marina_fleet()
     _build_city_props()
     _build_checkpoints()
     _build_traffic_lights()
@@ -942,3 +943,39 @@ func _process(delta: float) -> void:
         status_label.text = "RED LIGHT  •  DRIVE CAREFULLY"
     else:
         status_label.text = "REVERSE" if speed < -0.5 else ("BRAKING" if active_brake else "DRIVE  •  WASD / ARROWS / TOUCH")
+
+
+func _build_marina_fleet() -> void:
+    # A small marina fleet adds recognizable scale and activity to the waterfront.
+    # Each vessel is assembled from reusable low-cost meshes for mobile compatibility.
+    var hull_colors := [
+        Color(0.88, 0.90, 0.88), Color(0.12, 0.22, 0.30),
+        Color(0.78, 0.24, 0.16), Color(0.86, 0.72, 0.38),
+        Color(0.16, 0.36, 0.42), Color(0.78, 0.82, 0.84)
+    ]
+    var boat_positions := [
+        Vector3(-31.0, 0.0, -301.0), Vector3(-17.0, 0.0, -304.0),
+        Vector3(-3.0, 0.0, -301.0), Vector3(11.0, 0.0, -304.0),
+        Vector3(25.0, 0.0, -301.0), Vector3(39.0, 0.0, -304.0)
+    ]
+    for i in range(boat_positions.size()):
+        var vessel := Node3D.new()
+        vessel.position = boat_positions[i]
+        vessel.rotation.y = 0.08 if i % 2 == 0 else PI - 0.08
+        add_child(vessel)
+        var hull := _box(vessel, Vector3(0, 0.55, 0), Vector3(5.8, 0.9, 13.0), hull_colors[i], 0.28)
+        hull.rotation_degrees.x = -2.0
+        _box(vessel, Vector3(0, 1.08, -0.6), Vector3(4.4, 0.16, 8.8), Color(0.82, 0.84, 0.82), 0.42)
+        _box(vessel, Vector3(0, 1.92, -1.3), Vector3(3.1, 1.65, 3.6), Color(0.88, 0.90, 0.88), 0.34)
+        var windshield := _box(vessel, Vector3(0, 2.18, -3.14), Vector3(2.5, 0.78, 0.08), Color(0.08, 0.24, 0.32), 0.16)
+        var glass := StandardMaterial3D.new()
+        glass.albedo_color = Color(0.12, 0.32, 0.42, 0.82)
+        glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        glass.metallic = 0.24
+        glass.roughness = 0.12
+        windshield.material_override = glass
+        _box(vessel, Vector3(0, 2.82, -1.15), Vector3(3.5, 0.14, 4.2), Color(0.16, 0.20, 0.23), 0.3)
+        _box(vessel, Vector3(-1.75, 1.62, 1.0), Vector3(0.08, 0.9, 5.2), Color(0.54, 0.60, 0.62), 0.38)
+        _box(vessel, Vector3(1.75, 1.62, 1.0), Vector3(0.08, 0.9, 5.2), Color(0.54, 0.60, 0.62), 0.38)
+        _cylinder_part(vessel, Vector3(0, 3.65, 0.2), 0.055, 1.6, Color(0.72, 0.76, 0.78))
+        _emissive_box(vessel, Vector3(0, 3.55, -0.1), Vector3(0.22, 0.12, 0.22), Color(0.92, 0.82, 0.54))
