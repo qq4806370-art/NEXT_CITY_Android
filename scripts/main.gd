@@ -127,6 +127,7 @@ func _ready() -> void:
     _build_ferry_terminal()
     _build_metro_corridor()
     _build_container_terminal()
+    _build_harbor_cargo_ship()
     _build_rooftop_helipad()
     _build_city_props()
     _build_service_stations()
@@ -1370,6 +1371,60 @@ func _build_container_terminal() -> void:
         _cylinder_part(self, Vector3(float(x), 0.8, -182.0), 0.32, 1.6, Color(0.18, 0.20, 0.21))
     for x in [92.0, 208.0]:
         _emissive_box(self, Vector3(x, 5.0, -181.0), Vector3(0.22, 7.0, 0.22), Color(0.98, 0.72, 0.30))
+
+
+func _build_harbor_cargo_ship() -> void:
+    # A large container vessel gives the harbor a clear sense of scale and
+    # links the industrial port visually to the waterfront shipping lanes.
+    var ship := Node3D.new()
+    ship.name = "HarborContainerVessel"
+    ship.position = Vector3(150.0, 0.0, -300.0)
+    ship.rotation.y = PI
+    add_child(ship)
+
+    # Deep hull, waterline stripe, deck and raised bow.
+    _box(ship, Vector3(0.0, 1.45, 0.0), Vector3(22.0, 2.9, 88.0), Color(0.075, 0.13, 0.19), 0.34)
+    _box(ship, Vector3(0.0, 2.85, 0.0), Vector3(21.4, 0.28, 84.0), Color(0.72, 0.16, 0.11), 0.42)
+    _box(ship, Vector3(0.0, 3.15, -2.0), Vector3(20.0, 0.35, 73.0), Color(0.22, 0.25, 0.27), 0.62)
+    _box(ship, Vector3(0.0, 3.15, -41.0), Vector3(18.0, 0.55, 5.0), Color(0.78, 0.80, 0.78), 0.38)
+
+    # Six bays of stacked freight containers, each with visible corner posts
+    # and corrugated side ribs; varied paint makes the cargo readable at distance.
+    var freight_colors := [
+        Color(0.12, 0.29, 0.43), Color(0.72, 0.20, 0.13),
+        Color(0.76, 0.49, 0.13), Color(0.17, 0.39, 0.30),
+        Color(0.55, 0.58, 0.59), Color(0.15, 0.20, 0.27)
+    ]
+    for row in range(3):
+        for bay in range(6):
+            var x := -6.4 if row % 2 == 0 else 6.4
+            var z := -30.0 + float(bay) * 11.0
+            var color: Color = freight_colors[(row + bay * 2) % freight_colors.size()]
+            var y := 5.0 + float(row) * 2.8
+            _box(ship, Vector3(x, y, z), Vector3(11.8, 2.65, 10.4), color, 0.56)
+            for rib in range(1, 8):
+                _box(ship, Vector3(x - 5.7 + float(rib) * 1.62, y, z + 5.24), Vector3(0.055, 2.38, 0.045), Color(0.82, 0.82, 0.78), 0.5)
+            for corner_x in [-5.55, 5.55]:
+                _box(ship, Vector3(x + corner_x, y, z - 5.12), Vector3(0.12, 2.55, 0.12), Color(0.12, 0.14, 0.16), 0.48)
+
+    # Bridge and engine block above the stern, with glazed navigation deck.
+    _box(ship, Vector3(0.0, 7.2, 35.0), Vector3(15.0, 8.0, 13.0), Color(0.82, 0.84, 0.82), 0.32)
+    _box(ship, Vector3(0.0, 11.8, 29.0), Vector3(13.0, 1.8, 5.0), Color(0.08, 0.24, 0.32), 0.18)
+    _box(ship, Vector3(0.0, 12.9, 35.0), Vector3(16.0, 0.55, 14.0), Color(0.15, 0.19, 0.22), 0.38)
+    for x in [-5.0, -2.5, 0.0, 2.5, 5.0]:
+        _box(ship, Vector3(x, 11.8, 22.35), Vector3(2.0, 1.5, 0.08), Color(0.20, 0.48, 0.58), 0.16)
+    _box(ship, Vector3(0.0, 15.0, 37.0), Vector3(4.0, 4.0, 4.0), Color(0.82, 0.84, 0.82), 0.36)
+    _cylinder_part(ship, Vector3(0.0, 18.0, 37.0), 0.42, 5.0, Color(0.34, 0.38, 0.40))
+    _emissive_box(ship, Vector3(-7.7, 12.0, 34.0), Vector3(0.28, 0.28, 0.28), Color(0.98, 0.12, 0.08))
+    _emissive_box(ship, Vector3(7.7, 12.0, 34.0), Vector3(0.28, 0.28, 0.28), Color(0.12, 0.92, 0.28))
+    _emissive_box(ship, Vector3(0.0, 19.0, 37.0), Vector3(0.38, 0.38, 0.38), Color(1.0, 0.88, 0.62))
+
+    # Mooring fittings and deck safety markings.
+    for x in [-8.5, 8.5]:
+        for z in [-38.0, 38.0]:
+            _cylinder_part(ship, Vector3(x, 3.65, z), 0.24, 0.55, Color(0.12, 0.14, 0.15))
+    for z in range(-34, 35, 11):
+        _box(ship, Vector3(0.0, 3.36, float(z)), Vector3(0.22, 0.025, 5.0), Color(0.88, 0.72, 0.28), 0.6)
 
 func _build_rooftop_helipad() -> void:
     # A landmark rooftop aviation pad and adjoining observation deck.
