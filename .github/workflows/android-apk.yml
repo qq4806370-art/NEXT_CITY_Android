@@ -87,11 +87,15 @@ jobs:
             exit 1
           fi
 
-      - name: Verify APK
+      - name: Verify APK structure and signature
         run: |
-          test -s build/NEXT_CITY-Android-debug.apk
-          file build/NEXT_CITY-Android-debug.apk
-          ls -lh build/NEXT_CITY-Android-debug.apk
+          APK=build/NEXT_CITY-Android-debug.apk
+          test -s "$APK"
+          file "$APK"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          sha256sum "$APK"
+          ls -lh "$APK"
 
       - name: Enforce 1,000 MB APK release threshold
         run: |
@@ -117,4 +121,4 @@ jobs:
           TAG="android-build-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" build/NEXT_CITY-Android-debug.apk \
             --title "NEXT CITY Android Build ${GITHUB_RUN_NUMBER}" \
-            --notes "Automated Android APK build. Script parse errors checked; APK signature verified."
+            --notes "Automated Android APK build. Godot script errors checked, APK ZIP integrity and Android signing certificate verified, and APK byte-size threshold enforced."
