@@ -11,6 +11,12 @@ const MAX_SPEED := 34.0
 const MAX_REVERSE := 9.0
 
 var car: Node3D
+var vehicle_camera: Camera3D
+var player_character: Node3D
+var player_camera: Camera3D
+var player_limbs: Array[Node3D] = []
+var driving_mode := true
+var mode_button: Button
 var speed := 0.0
 var throttle := 0.0
 var steer := 0.0
@@ -48,6 +54,7 @@ func _ready() -> void:
     _build_checkpoints()
     _build_traffic_lights()
     _build_car()
+    _build_player_character()
     _build_traffic()
     _build_pedestrians()
     _build_ui()
@@ -428,14 +435,14 @@ func _make_vehicle(parent: Node3D, body_color: Color, player := false) -> Node3D
 func _build_car() -> void:
     car = _make_vehicle(self, Color(0.72, 0.10, 0.055), true)
     car.position = Vector3(0, 0.15, 0)
-    var camera := Camera3D.new()
-    camera.position = Vector3(0, 7.2, 13.5)
-    camera.rotation_degrees = Vector3(-19, 0, 0)
-    camera.current = true
-    camera.fov = 76.0
-    camera.far = 1200.0
-    car.add_child(camera)
-    camera.look_at(Vector3(0.0, -8.0, -55.0), Vector3.UP)
+    vehicle_camera = Camera3D.new()
+    vehicle_camera.position = Vector3(0, 7.2, 13.5)
+    vehicle_camera.rotation_degrees = Vector3(-19, 0, 0)
+    vehicle_camera.current = true
+    vehicle_camera.fov = 76.0
+    vehicle_camera.far = 1200.0
+    car.add_child(vehicle_camera)
+    vehicle_camera.look_at(Vector3(0.0, -8.0, -55.0), Vector3.UP)
 
 func _build_traffic() -> void:
     var colors := [Color(0.12, 0.35, 0.72), Color(0.78, 0.78, 0.72), Color(0.12, 0.48, 0.32), Color(0.72, 0.48, 0.12), Color(0.28, 0.28, 0.32)]
@@ -458,6 +465,80 @@ func _build_pedestrians() -> void:
         _box(person, Vector3(-0.13, 0.30, 0), Vector3(0.14, 0.58, 0.16), Color(0.12, 0.14, 0.17))
         _box(person, Vector3(0.13, 0.30, 0), Vector3(0.14, 0.58, 0.16), Color(0.12, 0.14, 0.17))
         pedestrians.append({"node": person, "speed": 1.0 + float(i % 3) * 0.25, "phase": float(i) * 0.7})
+
+func _capsule_part(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color) -> MeshInstance3D:
+    var part := MeshInstance3D.new()
+    var mesh := CapsuleMesh.new()
+    mesh.radius = radius
+    mesh.height = height
+    mesh.radial_segments = 12
+    mesh.rings = 4
+    part.mesh = mesh
+    var material := StandardMaterial3D.new()
+    material.albedo_color = color
+    material.roughness = 0.78
+    part.material_override = material
+    part.position = pos
+    parent.add_child(part)
+    return part
+
+func _build_player_character() -> void:
+    player_character = Node3D.new()
+    player_character.name = "PlayerCharacter"
+    player_character.position = Vector3(2.8, 0.0, 0.0)
+    add_child(player_character)
+    var skin := Color(0.66, 0.43, 0.31)
+    var shirt := Color(0.10, 0.34, 0.52)
+    var trousers := Color(0.075, 0.095, 0.13)
+    _capsule_part(player_character, Vector3(0, 1.12, 0), 0.29, 0.92, shirt)
+    var head := MeshInstance3D.new()
+    var head_mesh := SphereMesh.new()
+    head_mesh.radius = 0.22
+    head_mesh.height = 0.44
+    head.mesh = head_mesh
+    var head_material := StandardMaterial3D.new()
+    head_material.albedo_color = skin
+    head.material_override = head_material
+    head.position = Vector3(0, 1.82, -0.015)
+    player_character.add_child(head)
+    var left_arm := _capsule_part(player_character, Vector3(-0.37, 1.16, 0), 0.105, 0.78, shirt)
+    var right_arm := _capsule_part(player_character, Vector3(0.37, 1.16, 0), 0.105, 0.78, shirt)
+    left_arm.rotation.z = -0.12
+    right_arm.rotation.z = 0.12
+    var left_leg := _capsule_part(player_character, Vector3(-0.15, 0.48, 0), 0.125, 0.78, trousers)
+    var right_leg := _capsule_part(player_character, Vector3(0.15, 0.48, 0), 0.125, 0.78, trousers)
+    player_limbs = [left_arm, right_arm, left_leg, right_leg]
+    player_camera = Camera3D.new()
+    player_camera.position = Vector3(0, 5.2, 8.4)
+    player_camera.fov = 74.0
+    player_camera.far = 900.0
+    player_character.add_child(player_camera)
+    player_camera.look_at(player_character.global_position + Vector3(0, 1.1, -8.0), Vector3.UP)
+    player_character.visible = false
+
+func _toggle_drive_mode() -> void:
+    driving_mode = not driving_mode
+    if driving_mode:
+        car.position = player_character.position
+        car.position.y = 0.15
+        car.rotation.y = player_character.rotation.y
+        speed = 0.0
+        car.visible = true
+        player_character.visible = false
+        vehicle_camera.make_current()
+        if mode_button != null:
+            mode_button.text = "下车 / 步行"
+        status_label.text = "DRIVE MODE"
+    else:
+        player_character.position = car.position + car.global_basis * Vector3(2.4, -0.15, 0.0)
+        player_character.rotation.y = car.rotation.y
+        speed = 0.0
+        car.visible = false
+        player_character.visible = true
+        player_camera.make_current()
+        if mode_button != null:
+            mode_button.text = "进入车辆"
+        status_label.text = "ON FOOT  •  WASD / TOUCH"
 
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
@@ -497,6 +578,15 @@ func _build_ui() -> void:
     layer.add_child(objective_label)
 
     _build_content_catalog(layer)
+
+    mode_button = Button.new()
+    mode_button.text = "下车 / 步行"
+    mode_button.position = Vector2(-158, 68)
+    mode_button.anchor_left = 1.0
+    mode_button.anchor_right = 1.0
+    mode_button.custom_minimum_size = Vector2(140, 42)
+    mode_button.pressed.connect(_toggle_drive_mode)
+    layer.add_child(mode_button)
 
     _button(layer, "◀", Vector2(24, -104), "left")
     _button(layer, "▶", Vector2(112, -104), "right")
@@ -632,27 +722,43 @@ func _process(delta: float) -> void:
     var active_throttle := maxf(throttle, 1.0 if key_gas else 0.0)
     var active_brake := braking or key_brake
     steer = float(right_down or key_right) - float(left_down or key_left)
-    if Input.is_key_pressed(KEY_R):
+    if Input.is_key_pressed(KEY_R) and driving_mode:
         car.position = Vector3(0, 0.15, 0)
         car.rotation = Vector3.ZERO
         speed = 0.0
-    if active_brake:
-        speed = move_toward(speed, 0.0, 30.0 * delta)
-        if abs(speed) < 0.6 and active_throttle <= 0.0:
-            speed = move_toward(speed, -MAX_REVERSE, 8.0 * delta)
+    if driving_mode:
+        if active_brake:
+            speed = move_toward(speed, 0.0, 30.0 * delta)
+            if abs(speed) < 0.6 and active_throttle <= 0.0:
+                speed = move_toward(speed, -MAX_REVERSE, 8.0 * delta)
+        else:
+            speed = move_toward(speed, active_throttle * MAX_SPEED, 12.0 * delta)
+        var turn_factor: float = clampf(abs(speed) / MAX_SPEED, 0.12, 1.0)
+        car.rotate_y(-steer * 1.55 * delta * turn_factor * (1.0 if speed >= 0.0 else -1.0))
+        var previous_position := car.position
+        car.translate(Vector3(0, 0, -speed * delta))
+        car.position.x = clamp(car.position.x, -222.0, 222.0)
+        car.position.z = clamp(car.position.z, -300.0, 222.0)
+        if _inside_building_lot(car.position):
+            car.position = previous_position
+            speed = 0.0
+            collision_cooldown = 1.0
     else:
-        speed = move_toward(speed, active_throttle * MAX_SPEED, 12.0 * delta)
-
-    var turn_factor: float = clampf(abs(speed) / MAX_SPEED, 0.12, 1.0)
-    car.rotate_y(-steer * 1.55 * delta * turn_factor * (1.0 if speed >= 0.0 else -1.0))
-    var previous_position := car.position
-    car.translate(Vector3(0, 0, -speed * delta))
-    car.position.x = clamp(car.position.x, -222.0, 222.0)
-    car.position.z = clamp(car.position.z, -300.0, 222.0)
-    if _inside_building_lot(car.position):
-        car.position = previous_position
-        speed = 0.0
-        collision_cooldown = 1.0
+        var walk_speed := 5.2
+        speed = move_toward(speed, 0.0 if active_brake else active_throttle * walk_speed, 18.0 * delta)
+        player_character.rotate_y(-steer * 2.0 * delta)
+        var previous_walk_position := player_character.position
+        player_character.translate(Vector3(0, 0, -speed * delta))
+        player_character.position.x = clamp(player_character.position.x, -222.0, 222.0)
+        player_character.position.z = clamp(player_character.position.z, -300.0, 222.0)
+        if _inside_building_lot(player_character.position):
+            player_character.position = previous_walk_position
+            speed = 0.0
+        var gait := sin(elapsed * 9.0) * clampf(abs(speed) / walk_speed, 0.0, 1.0)
+        player_limbs[0].rotation.x = gait * 0.62
+        player_limbs[1].rotation.x = -gait * 0.62
+        player_limbs[2].rotation.x = -gait * 0.78
+        player_limbs[3].rotation.x = gait * 0.78
 
     _update_traffic_lights()
     collision_cooldown = maxf(0.0, collision_cooldown - delta)
@@ -687,8 +793,9 @@ func _process(delta: float) -> void:
         person.position.y = 0.025 * sin(elapsed * 5.0 + float(entry["phase"]))
 
     mission_elapsed += delta
+    var mission_position: Vector3 = car.position if driving_mode else player_character.position
     var target: Vector3 = checkpoints[checkpoint_index]
-    var distance := Vector2(car.position.x - target.x, car.position.z - target.z).length()
+    var distance := Vector2(mission_position.x - target.x, mission_position.z - target.z).length()
     if distance < 7.0:
         checkpoint_index += 1
         if checkpoint_index >= checkpoints.size():
@@ -707,7 +814,7 @@ func _process(delta: float) -> void:
         var active := i == checkpoint_index
         beacon_mat.emission_energy_multiplier = 3.2 if active else 0.45
         beacon_mat.albedo_color = Color(0.04, 0.82, 1.0, 0.82) if active else Color(0.04, 0.34, 0.48, 0.48)
-    speed_label.text = "%d km/h" % int(abs(speed) * 3.6)
+    speed_label.text = ("%d km/h" % int(abs(speed) * 3.6)) if driving_mode else ("%0.1f m/s  •  WALK" % abs(speed))
     objective_label.text = "ROUTE %02d/04  •  %.0f m  •  %d CR" % [checkpoint_index + 1, distance, credits]
     if collision_cooldown > 0.0:
         status_label.text = "COLLISION  •  SLOW DOWN"
