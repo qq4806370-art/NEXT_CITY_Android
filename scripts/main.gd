@@ -34,9 +34,14 @@ var content_status_label: Label
 var sun_light: DirectionalLight3D
 var world_environment: WorldEnvironment
 var day_cycle := 0.0
+var mission_elapsed := 0.0
+var completed_routes := 0
+var credits := 0
+var mission_best_time := 0.0
 
 func _ready() -> void:
     _load_quality_profile()
+    _load_progress()
     _setup_world()
     _build_city()
     _build_waterfront()
@@ -62,6 +67,20 @@ func _load_quality_profile() -> void:
         building_variants = 1
         traffic_count = 3
         pedestrian_count = 5
+
+func _load_progress() -> void:
+    var config := ConfigFile.new()
+    if config.load("user://progress.cfg") == OK:
+        completed_routes = int(config.get_value("career", "completed_routes", 0))
+        credits = int(config.get_value("career", "credits", 0))
+        mission_best_time = float(config.get_value("career", "best_time", 0.0))
+
+func _save_progress() -> void:
+    var config := ConfigFile.new()
+    config.set_value("career", "completed_routes", completed_routes)
+    config.set_value("career", "credits", credits)
+    config.set_value("career", "best_time", mission_best_time)
+    config.save("user://progress.cfg")
 
 func _setup_world() -> void:
     sun_light = DirectionalLight3D.new()
@@ -590,10 +609,20 @@ func _process(delta: float) -> void:
             person.position.z = -220.0
         person.position.y = 0.025 * sin(elapsed * 5.0 + float(entry["phase"]))
 
+    mission_elapsed += delta
     var target: Vector3 = checkpoints[checkpoint_index]
     var distance := Vector2(car.position.x - target.x, car.position.z - target.z).length()
     if distance < 7.0:
-        checkpoint_index = (checkpoint_index + 1) % checkpoints.size()
+        checkpoint_index += 1
+        if checkpoint_index >= checkpoints.size():
+            completed_routes += 1
+            credits += 500
+            if mission_best_time <= 0.0 or mission_elapsed < mission_best_time:
+                mission_best_time = mission_elapsed
+            _save_progress()
+            mission_elapsed = 0.0
+            checkpoint_index = 0
+            status_label.text = "ROUTE COMPLETE  •  +500 CREDITS"
         target = checkpoints[checkpoint_index]
         distance = Vector2(car.position.x - target.x, car.position.z - target.z).length()
     for i in range(beacon_nodes.size()):
@@ -602,7 +631,7 @@ func _process(delta: float) -> void:
         beacon_mat.emission_energy_multiplier = 3.2 if active else 0.45
         beacon_mat.albedo_color = Color(0.04, 0.82, 1.0, 0.82) if active else Color(0.04, 0.34, 0.48, 0.48)
     speed_label.text = "%d km/h" % int(abs(speed) * 3.6)
-    objective_label.text = "MISSION %02d  •  BEACON %.0f m" % [checkpoint_index + 1, distance]
+    objective_label.text = "ROUTE %02d/04  •  %.0f m  •  %d CR" % [checkpoint_index + 1, distance, credits]
     if collision_cooldown > 0.0:
         status_label.text = "COLLISION  •  SLOW DOWN"
     elif signal_is_red:
