@@ -38,6 +38,7 @@ var signal_is_red := true
 var content_panel: PanelContainer
 var content_status_label: Label
 var sun_light: DirectionalLight3D
+var vehicle_headlights: Array[SpotLight3D] = []
 var world_environment: WorldEnvironment
 var day_cycle := 0.0
 var mission_elapsed := 0.0
@@ -143,6 +144,31 @@ func _setup_world() -> void:
     world_environment.environment = env
     add_child(world_environment)
     _update_day_night(0.0)
+
+func _build_vehicle_headlights() -> void:
+    # Two forward-facing beams follow the player vehicle and fade in naturally
+    # as the day/night cycle darkens. Shadows stay disabled for mobile cost.
+    for x in [-0.68, 0.68]:
+        var lamp := SpotLight3D.new()
+        lamp.position = Vector3(x, 0.82, -2.05)
+        lamp.rotation_degrees = Vector3(-3.0, 0.0, 0.0)
+        lamp.spot_range = 52.0
+        lamp.spot_angle = 31.0
+        lamp.spot_attenuation = 1.35
+        lamp.light_energy = 0.0
+        lamp.light_color = Color(0.82, 0.91, 1.0)
+        lamp.shadow_enabled = false
+        car.add_child(lamp)
+        vehicle_headlights.append(lamp)
+
+func _update_vehicle_headlights() -> void:
+    var angle := day_cycle * TAU - PI * 0.5
+    var daylight := clampf(sin(angle) * 0.5 + 0.5, 0.06, 1.0)
+    var night_factor := 1.0 - smoothstep(0.18, 0.58, daylight)
+    var beam_energy := night_factor * (3.2 if quality_profile == "high" else 2.1)
+    for lamp in vehicle_headlights:
+        lamp.light_energy = beam_energy
+
 
 func _update_day_night(delta: float) -> void:
     day_cycle = fposmod(day_cycle + delta / 180.0, 1.0)
@@ -851,6 +877,7 @@ func _inside_building_lot(world_position: Vector3) -> bool:
 func _process(delta: float) -> void:
     elapsed += delta
     _update_day_night(delta)
+    _update_vehicle_headlights()
     # Keyboard support for desktop builds; touch controls remain available on Android.
     var key_left := Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
     var key_right := Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
