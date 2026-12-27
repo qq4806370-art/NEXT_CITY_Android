@@ -141,8 +141,53 @@ func _build_city() -> void:
                 _box(building, Vector3(0, h + 0.35, 0), Vector3(w + 0.7, 0.7, d + 0.7), Color(0.18, 0.23, 0.28), 0.4)
                 # A contrasting glass strip gives each tower a readable facade.
                 _box(building, Vector3(0, h * 0.52, d * 0.501), Vector3(w * 0.72, 0.42, 0.08), Color(0.12, 0.34, 0.43), 0.18)
+                _add_tower_windows(building, w, h, d)
+                # Rooftop mechanical penthouse and perimeter crown add skyline variation.
+                _box(building, Vector3(0, h + 1.15, 0), Vector3(w * 0.42, 1.6, d * 0.42), Color(0.12, 0.16, 0.19), 0.58)
+                _box(building, Vector3(0, h + 2.05, 0), Vector3(w * 0.52, 0.16, d * 0.52), Color(0.34, 0.42, 0.47), 0.32)
 
     _build_street_lights()
+
+func _add_tower_windows(parent: Node3D, width: float, height: float, depth: float) -> void:
+    # Instanced PBR window geometry: many visible panes with a small draw-call footprint.
+    var columns := maxi(3, int(width / 1.65))
+    var rows := maxi(5, int(height / 3.2))
+    var pane_mesh := BoxMesh.new()
+    pane_mesh.size = Vector3(0.78, 1.42, 0.075)
+    var pane_material := StandardMaterial3D.new()
+    pane_material.albedo_color = Color(0.055, 0.16, 0.22)
+    pane_material.metallic = 0.48
+    pane_material.roughness = 0.19
+    pane_material.emission_enabled = true
+    pane_material.emission = Color(0.018, 0.035, 0.045)
+    pane_mesh.material = pane_material
+    var panes := MultiMesh.new()
+    panes.transform_format = MultiMesh.TRANSFORM_3D
+    panes.mesh = pane_mesh
+    panes.instance_count = columns * rows * 4
+    var index := 0
+    for face in range(4):
+        for row in range(rows):
+            for column in range(columns):
+                var x := -width * 0.5 + (float(column) + 0.5) * width / float(columns)
+                var y := 2.0 + float(row) * maxf(2.7, (height - 4.0) / float(rows))
+                var z := depth * 0.5 + 0.045
+                var position := Vector3(x, y, z)
+                var rotation := 0.0
+                if face == 1:
+                    position.z = -z
+                    rotation = PI
+                elif face == 2:
+                    position = Vector3(depth * 0.5 + 0.045, y, x * depth / width)
+                    rotation = PI * 0.5
+                elif face == 3:
+                    position = Vector3(-depth * 0.5 - 0.045, y, x * depth / width)
+                    rotation = -PI * 0.5
+                panes.set_instance_transform(index, Transform3D(Basis(Vector3.UP, rotation), position))
+                index += 1
+    var pane_instance := MultiMeshInstance3D.new()
+    pane_instance.multimesh = panes
+    parent.add_child(pane_instance)
 
 func _build_street_lights() -> void:
     for z in range(-160, 161, 80):
