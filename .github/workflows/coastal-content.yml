@@ -40,6 +40,12 @@ jobs:
           find build/content_source/downtown_landmarks -maxdepth 1 -type f -printf '%f %s bytes\\n'
           python3 -m json.tool build/content_source/downtown_landmarks/asset_manifest.json
 
+      - name: Build original city vehicle models
+        run: |
+          python3 tools/build_vehicle_assets.py --output build/content_source/vehicles
+          find build/content_source/vehicles -maxdepth 1 -type f -printf '%f %s bytes\\n'
+          python3 -m json.tool build/content_source/vehicles/asset_manifest.json
+
       - name: Package and verify real content
         run: |
           mkdir -p build/packs
@@ -61,6 +67,12 @@ jobs:
           unzip -t build/packs/downtown_landmarks-v1.zip
           cat build/packs/downtown_landmarks-v1.zip.json
           sha256sum build/packs/downtown_landmarks-v1.zip
+          python3 tools/package_content_pack.py \\\
+            --source build/content_source/vehicles \\\
+            --output build/packs/vehicles-v1.zip
+          unzip -t build/packs/vehicles-v1.zip
+          cat build/packs/vehicles-v1.zip.json
+          sha256sum build/packs/vehicles-v1.zip
 
       - name: Publish versioned content pack
         env:
@@ -82,6 +94,12 @@ jobs:
           DOWNTOWN_INSTALLED_BYTES=$(python3 -c 'import json; print(json.load(open("build/packs/downtown_landmarks-v1.zip.json"))["installed_bytes"])')
           DOWNTOWN_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/downtown_landmarks-v1.zip"
           export DOWNTOWN_SHA DOWNTOWN_PACK_BYTES DOWNTOWN_INSTALLED_BYTES DOWNTOWN_URL
+
+          VEHICLES_SHA=$(sha256sum build/packs/vehicles-v1.zip | cut -d' ' -f1)
+          VEHICLES_PACK_BYTES=$(stat -c%s build/packs/vehicles-v1.zip)
+          VEHICLES_INSTALLED_BYTES=$(python3 -c 'import json; print(json.load(open("build/packs/vehicles-v1.zip.json"))["installed_bytes"])')
+          VEHICLES_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/vehicles-v1.zip"
+          export VEHICLES_SHA VEHICLES_PACK_BYTES VEHICLES_INSTALLED_BYTES VEHICLES_URL
 
           PACK_SHA=$(sha256sum build/packs/coastal_core-v1.zip | cut -d' ' -f1)
           PACK_BYTES=$(stat -c%s build/packs/coastal_core-v1.zip)
@@ -112,6 +130,15 @@ jobs:
                       "sha256": os.environ["WATERFRONT_SHA"],
                       "archive_bytes": int(os.environ["WATERFRONT_PACK_BYTES"]),
                       "installed_bytes": int(os.environ["WATERFRONT_INSTALLED_BYTES"])
+                  })
+              if pack["id"] == "vehicles":
+                  pack.update({
+                      "status": "published",
+                      "version": 1,
+                      "url": os.environ["VEHICLES_URL"],
+                      "sha256": os.environ["VEHICLES_SHA"],
+                      "archive_bytes": int(os.environ["VEHICLES_PACK_BYTES"]),
+                      "installed_bytes": int(os.environ["VEHICLES_INSTALLED_BYTES"])
                   })
               if pack["id"] == "downtown_landmarks":
                   pack.update({
