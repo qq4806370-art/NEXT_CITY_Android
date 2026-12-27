@@ -593,7 +593,7 @@ func _process(delta: float) -> void:
     else:
         speed = move_toward(speed, active_throttle * MAX_SPEED, 12.0 * delta)
 
-    var turn_factor := clamp(abs(speed) / MAX_SPEED, 0.12, 1.0)
+    var turn_factor: float = clampf(abs(speed) / MAX_SPEED, 0.12, 1.0)
     car.rotate_y(-steer * 1.55 * delta * turn_factor * (1.0 if speed >= 0.0 else -1.0))
     var previous_position := car.position
     car.translate(Vector3(0, 0, -speed * delta))
