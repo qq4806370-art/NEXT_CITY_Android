@@ -2,20 +2,60 @@
   "product": "NEXT CITY",
   "edition": "2gb-content",
   "manifest_version": 1,
-  "status": "planning",
+  "status": "in_progress",
   "target_installed_content_bytes": 2000000000,
   "minimum_free_space_bytes": 2400000000,
   "packs": [
-    {"id":"coastal_core","target_bytes":420000000,"status":"not_built"},
-    {"id":"downtown_landmarks","target_bytes":360000000,"status":"not_built"},
-    {"id":"waterfront_islands","target_bytes":260000000,"status":"not_built"},
-    {"id":"vehicles","target_bytes":300000000,"status":"not_built"},
-    {"id":"people_animation","target_bytes":220000000,"status":"not_built"},
-    {"id":"audio","target_bytes":120000000,"status":"not_built"},
-    {"id":"missions_locations","target_bytes":100000000,"status":"not_built"},
-    {"id":"high_resolution_textures","target_bytes":220000000,"status":"not_built"}
+    {
+      "id": "coastal_core",
+      "target_bytes": 420000000,
+      "status": "published",
+      "version": 1,
+      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-3/coastal_core-v1.zip",
+      "sha256": "ae0b019ba929a47f623282f39b3ecce1fdb18377d8f92caa0070d2a9f14fcc6d",
+      "archive_bytes": 71097,
+      "installed_bytes": 485920
+    },
+    {
+      "id": "downtown_landmarks",
+      "target_bytes": 360000000,
+      "status": "not_built"
+    },
+    {
+      "id": "waterfront_islands",
+      "target_bytes": 260000000,
+      "status": "not_built"
+    },
+    {
+      "id": "vehicles",
+      "target_bytes": 300000000,
+      "status": "not_built"
+    },
+    {
+      "id": "people_animation",
+      "target_bytes": 220000000,
+      "status": "not_built"
+    },
+    {
+      "id": "audio",
+      "target_bytes": 120000000,
+      "status": "not_built"
+    },
+    {
+      "id": "missions_locations",
+      "target_bytes": 100000000,
+      "status": "not_built"
+    },
+    {
+      "id": "high_resolution_textures",
+      "target_bytes": 220000000,
+      "status": "not_built"
+    }
   ],
-  "integrity": {"algorithm":"sha256","required":true},
+  "integrity": {
+    "algorithm": "sha256",
+    "required": true
+  },
   "policy": {
     "no_padding_or_duplicate_assets": true,
     "record_asset_license_and_attribution": true,
