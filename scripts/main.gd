@@ -3,18 +3,31 @@ extends Node3D
 const BLOCK := 42.0
 const ROAD := 12.0
 const RADIUS := 5
-const MAX_SPEED := 24.0
+const MAX_SPEED := 34.0
+const MAX_REVERSE := 9.0
 
 var car: Node3D
 var speed := 0.0
 var throttle := 0.0
 var steer := 0.0
+var braking := false
 var speed_label: Label
+var status_label: Label
+var traffic: Array[Dictionary] = []
+var elapsed := 0.0
 
 func _ready() -> void:
+    _setup_world()
+    _build_city()
+    _build_car()
+    _build_traffic()
+    _build_ui()
+
+func _setup_world() -> void:
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -28, 0)
-    sun.light_energy = 1.2
+    sun.light_energy = 1.25
+    sun.shadow_enabled = true
     add_child(sun)
 
     var world := WorldEnvironment.new()
@@ -22,23 +35,23 @@ func _ready() -> void:
     env.background_mode = Environment.BG_SKY
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color(0.62, 0.72, 0.82)
-    env.ambient_light_energy = 0.7
+    env.ambient_light_energy = 0.72
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    env.tonemap_exposure = 1.05
+    env.fog_enabled = true
+    env.fog_light_color = Color(0.58, 0.69, 0.78)
+    env.fog_density = 0.0018
     world.environment = env
     add_child(world)
 
-    _build_city()
-    _build_car()
-    _build_ui()
-
-func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, roughness := 0.78) -> MeshInstance3D:
     var item := MeshInstance3D.new()
     var mesh := BoxMesh.new()
     mesh.size = size
     item.mesh = mesh
     var mat := StandardMaterial3D.new()
     mat.albedo_color = color
-    mat.roughness = 0.78
+    mat.roughness = roughness
     item.material_override = mat
     item.position = pos
     parent.add_child(item)
@@ -46,16 +59,24 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInst
 
 func _build_city() -> void:
     _box(self, Vector3(0, -0.6, 0), Vector3(520, 1, 520), Color(0.16, 0.19, 0.20))
-    _box(self, Vector3(0, -0.3, -245), Vector3(520, 0.2, 82), Color(0.04, 0.22, 0.34))
+    _box(self, Vector3(0, -0.3, -245), Vector3(520, 0.2, 82), Color(0.025, 0.19, 0.29))
     _box(self, Vector3(0, 0, -245), Vector3(110, 1, 42), Color(0.22, 0.28, 0.25))
     _box(self, Vector3(0, 1, -190), Vector3(18, 1.4, 95), Color(0.34, 0.36, 0.38))
 
     for gx in range(-RADIUS, RADIUS + 1):
         var x := float(gx) * BLOCK
-        _box(self, Vector3(x, 0.03, 0), Vector3(ROAD, 0.12, 460), Color(0.07, 0.08, 0.09))
+        _box(self, Vector3(x, 0.03, 0), Vector3(ROAD, 0.12, 460), Color(0.065, 0.075, 0.085))
     for gz in range(-RADIUS, RADIUS + 1):
         var z := float(gz) * BLOCK
-        _box(self, Vector3(0, 0.035, z), Vector3(460, 0.12, ROAD), Color(0.07, 0.08, 0.09))
+        _box(self, Vector3(0, 0.035, z), Vector3(460, 0.12, ROAD), Color(0.065, 0.075, 0.085))
+
+    # Central avenue lane markings and sidewalks.
+    for n in range(-11, 12):
+        var p := float(n) * 19.0
+        _box(self, Vector3(-2.1, 0.11, p), Vector3(0.18, 0.025, 7.0), Color(0.82, 0.82, 0.74))
+        _box(self, Vector3(2.1, 0.11, p), Vector3(0.18, 0.025, 7.0), Color(0.82, 0.82, 0.74))
+        _box(self, Vector3(p, 0.11, -2.1), Vector3(7.0, 0.025, 0.18), Color(0.82, 0.82, 0.74))
+        _box(self, Vector3(p, 0.11, 2.1), Vector3(7.0, 0.025, 0.18), Color(0.82, 0.82, 0.74))
 
     var rng := RandomNumberGenerator.new()
     rng.seed = 20261227
@@ -65,48 +86,123 @@ func _build_city() -> void:
                 continue
             var cx := (float(gx) + 0.5) * BLOCK
             var cz := (float(gz) + 0.5) * BLOCK
-            for i in range(rng.randi_range(1, 3)):
+            var count := rng.randi_range(1, 3)
+            for i in range(count):
                 var w := rng.randf_range(9.0, 16.0)
                 var d := rng.randf_range(9.0, 16.0)
-                var h := rng.randf_range(18.0, 100.0)
+                var h := rng.randf_range(22.0, 112.0)
                 var ox := rng.randf_range(-8.0, 8.0)
                 var oz := rng.randf_range(-8.0, 8.0)
                 var c := rng.randf_range(0.22, 0.46)
-                _box(self, Vector3(cx + ox, h / 2.0, cz + oz), Vector3(w, h, d), Color(c, c + 0.04, c + 0.08))
+                var base := Color(c, c + 0.035, c + 0.075)
+                var building := Node3D.new()
+                building.position = Vector3(cx + ox, 0, cz + oz)
+                add_child(building)
+                _box(building, Vector3(0, h * 0.5, 0), Vector3(w, h, d), base, 0.34)
+                _box(building, Vector3(0, 1.0, 0), Vector3(w + 1.2, 2.0, d + 1.2), Color(0.12, 0.15, 0.18))
+                _box(building, Vector3(0, h + 0.35, 0), Vector3(w + 0.7, 0.7, d + 0.7), Color(0.18, 0.23, 0.28), 0.4)
+                # A contrasting glass strip gives each tower a readable facade.
+                _box(building, Vector3(0, h * 0.52, d * 0.501), Vector3(w * 0.72, 0.42, 0.08), Color(0.12, 0.34, 0.43), 0.18)
+
+    _build_street_lights()
+
+func _build_street_lights() -> void:
+    for z in range(-200, 201, 40):
+        for side in [-1.0, 1.0]:
+            var lamp := Node3D.new()
+            lamp.position = Vector3(side * 8.2, 0, float(z))
+            add_child(lamp)
+            _box(lamp, Vector3(0, 3.0, 0), Vector3(0.16, 6.0, 0.16), Color(0.20, 0.22, 0.24))
+            _box(lamp, Vector3(-side * 0.75, 5.9, 0), Vector3(1.6, 0.14, 0.22), Color(0.28, 0.30, 0.32))
+            var glow := OmniLight3D.new()
+            glow.position = Vector3(-side * 1.35, 5.75, 0)
+            glow.light_color = Color(1.0, 0.82, 0.58)
+            glow.light_energy = 0.35
+            glow.omni_range = 7.0
+            lamp.add_child(glow)
+
+func _make_vehicle(parent: Node3D, body_color: Color, player := false) -> Node3D:
+    var vehicle := Node3D.new()
+    parent.add_child(vehicle)
+    _box(vehicle, Vector3(0, 0.55, 0), Vector3(2.15, 0.78, 4.0), body_color, 0.3)
+    _box(vehicle, Vector3(0, 1.12, -0.25), Vector3(1.62, 0.62, 1.8), Color(0.08, 0.17, 0.22), 0.16)
+    for x in [-0.78, 0.78]:
+        for z in [-1.35, 1.35]:
+            _box(vehicle, Vector3(x, 0.32, z), Vector3(0.24, 0.48, 0.72), Color(0.025, 0.028, 0.03))
+    if player:
+        for x in [-0.72, 0.72]:
+            _box(vehicle, Vector3(x, 0.66, -2.03), Vector3(0.36, 0.22, 0.06), Color(1.0, 0.92, 0.72))
+            _box(vehicle, Vector3(x, 0.66, 2.03), Vector3(0.36, 0.22, 0.06), Color(0.8, 0.035, 0.02))
+    return vehicle
 
 func _build_car() -> void:
-    car = Node3D.new()
-    car.position = Vector3(0, 1, 0)
-    add_child(car)
-    _box(car, Vector3(0, 0.55, 0), Vector3(2.2, 0.8, 4.2), Color(0.72, 0.12, 0.08))
-    _box(car, Vector3(0, 1.2, -0.25), Vector3(1.65, 0.7, 1.9), Color(0.12, 0.2, 0.25))
+    car = _make_vehicle(self, Color(0.72, 0.10, 0.055), true)
+    car.position = Vector3(0, 0.15, 0)
     var camera := Camera3D.new()
-    camera.position = Vector3(0, 7, 13)
-    camera.rotation_degrees = Vector3(-18, 0, 0)
+    camera.position = Vector3(0, 7.2, 13.5)
+    camera.rotation_degrees = Vector3(-19, 0, 0)
     camera.current = true
+    camera.fov = 76.0
     car.add_child(camera)
+
+func _build_traffic() -> void:
+    var colors := [Color(0.12, 0.35, 0.72), Color(0.78, 0.78, 0.72), Color(0.12, 0.48, 0.32), Color(0.72, 0.48, 0.12), Color(0.28, 0.28, 0.32)]
+    for i in range(5):
+        var vehicle := _make_vehicle(self, colors[i])
+        var lane := -3.0 if i % 2 == 0 else 3.0
+        var z := -155.0 + float(i) * 68.0
+        vehicle.position = Vector3(lane, 0.15, z)
+        traffic.append({"node": vehicle, "direction": 1.0 if i % 2 == 0 else -1.0, "speed": 7.0 + float(i % 3) * 2.0})
 
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
+
     var panel := PanelContainer.new()
     panel.position = Vector2(18, 18)
-    panel.custom_minimum_size = Vector2(260, 58)
+    panel.custom_minimum_size = Vector2(245, 70)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.025, 0.045, 0.065, 0.88)
+    style.set_corner_radius_all(12)
+    style.set_content_margin_all(12)
+    panel.add_theme_stylebox_override("panel", style)
     layer.add_child(panel)
-    speed_label = Label.new()
-    speed_label.text = "NEXT CITY  |  0 km/h"
-    speed_label.add_theme_font_size_override("font_size", 22)
-    panel.add_child(speed_label)
 
-    _button(layer, "◀", Vector2(24, -100), "left")
-    _button(layer, "▶", Vector2(112, -100), "right")
-    _button(layer, "▲", Vector2(-112, -100), "gas")
-    _button(layer, "▼", Vector2(-24, -100), "brake")
+    var labels := VBoxContainer.new()
+    panel.add_child(labels)
+    var title := Label.new()
+    title.text = "NEXT CITY  /  COASTAL DISTRICT"
+    title.add_theme_font_size_override("font_size", 12)
+    title.add_theme_color_override("font_color", Color(0.48, 0.78, 0.91))
+    labels.add_child(title)
+    speed_label = Label.new()
+    speed_label.text = "0 km/h"
+    speed_label.add_theme_font_size_override("font_size", 25)
+    labels.add_child(speed_label)
+    status_label = Label.new()
+    status_label.text = "DRIVE  •  TOUCH CONTROLS"
+    status_label.add_theme_font_size_override("font_size", 11)
+    status_label.add_theme_color_override("font_color", Color(0.72, 0.80, 0.84))
+    status_label.position = Vector2(18, 102)
+    layer.add_child(status_label)
+
+    _button(layer, "◀", Vector2(24, -104), "left")
+    _button(layer, "▶", Vector2(112, -104), "right")
+    _button(layer, "▲", Vector2(-112, -104), "gas")
+    _button(layer, "▼", Vector2(-24, -104), "brake")
 
 func _button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var b := Button.new()
     b.text = caption
     b.custom_minimum_size = Vector2(76, 76)
+    b.add_theme_font_size_override("font_size", 26)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.035, 0.07, 0.095, 0.82)
+    style.set_corner_radius_all(18)
+    b.add_theme_stylebox_override("normal", style)
+    var pressed_style := style.duplicate()
+    pressed_style.bg_color = Color(0.10, 0.34, 0.45, 0.95)
+    b.add_theme_stylebox_override("pressed", pressed_style)
     b.anchor_left = 0.0 if offset.x >= 0 else 1.0
     b.anchor_right = b.anchor_left
     b.anchor_top = 1.0
@@ -119,17 +215,36 @@ func _button(layer: CanvasLayer, caption: String, offset: Vector2, action: Strin
 func _press(action: String, down: bool) -> void:
     match action:
         "left":
-            steer = -1.0 if down else 0.0
+            steer = -1.0 if down else (1.0 if Input.is_action_pressed("ui_right") else 0.0)
         "right":
             steer = 1.0 if down else 0.0
         "gas":
             throttle = 1.0 if down else 0.0
         "brake":
-            if down:
-                speed = 0.0
+            braking = down
 
 func _process(delta: float) -> void:
-    speed = move_toward(speed, throttle * MAX_SPEED, 16.0 * delta)
-    car.rotate_y(-steer * 1.7 * delta * clamp(abs(speed) / MAX_SPEED, 0.2, 1.0))
+    elapsed += delta
+    if braking:
+        speed = move_toward(speed, 0.0, 30.0 * delta)
+        if abs(speed) < 0.6 and throttle <= 0.0:
+            speed = move_toward(speed, -MAX_REVERSE, 8.0 * delta)
+    else:
+        speed = move_toward(speed, throttle * MAX_SPEED, 12.0 * delta)
+
+    var turn_factor := clamp(abs(speed) / MAX_SPEED, 0.12, 1.0)
+    car.rotate_y(-steer * 1.55 * delta * turn_factor * (1.0 if speed >= 0.0 else -1.0))
     car.translate(Vector3(0, 0, -speed * delta))
-    speed_label.text = "NEXT CITY  |  %d km/h" % int(abs(speed) * 3.6)
+    car.position.x = clamp(car.position.x, -222.0, 222.0)
+    car.position.z = clamp(car.position.z, -222.0, 222.0)
+
+    for entry in traffic:
+        var vehicle: Node3D = entry["node"]
+        vehicle.position.z += float(entry["direction"]) * float(entry["speed"]) * delta
+        if vehicle.position.z > 225.0:
+            vehicle.position.z = -225.0
+        elif vehicle.position.z < -225.0:
+            vehicle.position.z = 225.0
+
+    speed_label.text = "%d km/h" % int(abs(speed) * 3.6)
+    status_label.text = "REVERSE" if speed < -0.5 else ("BRAKING" if braking else "DRIVE  •  TOUCH CONTROLS")
