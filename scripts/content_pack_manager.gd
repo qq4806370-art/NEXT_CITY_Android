@@ -113,9 +113,18 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
         return
 
     var extraction_ok := true
+    var extracted_bytes := 0
+    var max_uncompressed_bytes := int(pack.get("max_uncompressed_bytes", int(pack.get("target_bytes", 0)) * 2))
+    if max_uncompressed_bytes <= 0:
+        max_uncompressed_bytes = 500000000
     for member in reader.get_files():
         var relative_path := str(member)
         if relative_path.begins_with("/") or relative_path.contains("..") or relative_path.contains("\\"):
+            extraction_ok = false
+            break
+        var file_bytes: PackedByteArray = reader.read_file(relative_path) if not relative_path.ends_with("/") else PackedByteArray()
+        extracted_bytes += file_bytes.size()
+        if extracted_bytes > max_uncompressed_bytes:
             extraction_ok = false
             break
         var destination := temp_path.path_join(relative_path)
@@ -127,7 +136,7 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
         if output == null:
             extraction_ok = false
             break
-        output.store_buffer(reader.read_file(relative_path))
+        output.store_buffer(file_bytes)
         output.close()
     reader.close()
 
@@ -145,15 +154,28 @@ func _on_download_completed(result: int, response_code: int, _headers: PackedStr
         return
     marker.store_string(JSON.stringify({"id": pack_id, "sha256": actual_hash, "installed_unix": Time.get_unix_time_from_system()}))
     marker.close()
-    _remove_tree(install_path)
-    var rename_error := DirAccess.rename_absolute(ProjectSettings.globalize_path(temp_path), ProjectSettings.globalize_path(install_path))
+    var backup_path := INSTALL_ROOT.path_join(pack_id + ".backup")
+    _remove_tree(backup_path)
+    var install_absolute := ProjectSettings.globalize_path(install_path)
+    var backup_absolute := ProjectSettings.globalize_path(backup_path)
+    var staging_absolute := ProjectSettings.globalize_path(temp_path)
+    var had_previous := DirAccess.dir_exists_absolute(install_absolute)
+    var backup_error := OK
+    if had_previous:
+        backup_error = DirAccess.rename_absolute(install_absolute, backup_absolute)
+    var rename_error := backup_error
+    if rename_error == OK:
+        rename_error = DirAccess.rename_absolute(staging_absolute, install_absolute)
+    if rename_error != OK:
+        if had_previous and DirAccess.dir_exists_absolute(backup_absolute):
+            DirAccess.rename_absolute(backup_absolute, install_absolute)
+        _remove_tree(temp_path)
+        pack_status_changed.emit(pack_id, "error", "Could not finalize pack; previous installation was preserved.")
+    else:
+        _remove_tree(backup_path)
+        pack_status_changed.emit(pack_id, "installed", "Pack downloaded, verified and installed (%d bytes)." % extracted_bytes)
     DirAccess.remove_absolute(ProjectSettings.globalize_path(archive_path))
     _finish_request(pack_id)
-    if rename_error != OK:
-        _remove_tree(temp_path)
-        pack_status_changed.emit(pack_id, "error", "Could not finalize pack installation.")
-    else:
-        pack_status_changed.emit(pack_id, "installed", "Pack downloaded, verified and installed.")
 
 func _sha256_file(path: String) -> String:
     var absolute := ProjectSettings.globalize_path(path)
