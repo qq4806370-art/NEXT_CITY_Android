@@ -6,7 +6,8 @@ on:
     paths:
       - "tools/build_coastal_assets.py"
       - "tools/build_waterfront_assets.py"
-      - "tools/build_downtown_assets.py"\n      - "tools/build_vehicle_assets.py"
+      - "tools/build_downtown_assets.py"
+      - "tools/build_vehicle_assets.py"
       - "tools/package_content_pack.py"
       - ".github/workflows/coastal-content.yml"
   workflow_dispatch:
