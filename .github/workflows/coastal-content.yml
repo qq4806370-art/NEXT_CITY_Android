@@ -23,7 +23,7 @@ jobs:
       - name: Build original coastal city models
         run: |
           python3 tools/build_coastal_assets.py --output build/content_source/coastal_core
-          find build/content_source/coastal_core -maxdepth 1 -type f -printf '%f %s bytes\\n'
+          find build/content_source/coastal_core -maxdepth 1 -type f -printf '%f %s bytes\n'
           python3 -m json.tool build/content_source/coastal_core/asset_manifest.json
 
       - name: Package and verify real content
