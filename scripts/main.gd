@@ -115,7 +115,7 @@ func _build_city() -> void:
     var rng := RandomNumberGenerator.new()
     rng.seed = 20261227
     for gx in range(-radius, radius):
-        for gz in range(-RADIUS, RADIUS):
+        for gz in range(-radius, radius):
             if abs(gx) <= 1 and abs(gz) <= 1:
                 continue
             var cx := (float(gx) + 0.5) * BLOCK
@@ -413,6 +413,18 @@ func _press(action: String, down: bool) -> void:
         "brake":
             braking = down
 
+func _inside_building_lot(world_position: Vector3) -> bool:
+    # Match the deterministic city block grid; keep the player on roads and plazas.
+    for gx in range(-radius, radius):
+        for gz in range(-radius, radius):
+            if abs(gx) <= 1 and abs(gz) <= 1:
+                continue
+            var lot_center := Vector2((float(gx) + 0.5) * BLOCK, (float(gz) + 0.5) * BLOCK)
+            var player_point := Vector2(world_position.x, world_position.z)
+            if abs(player_point.x - lot_center.x) < 15.5 and abs(player_point.y - lot_center.y) < 15.5:
+                return true
+    return false
+
 func _process(delta: float) -> void:
     elapsed += delta
     steer = float(right_down) - float(left_down)
@@ -425,9 +437,14 @@ func _process(delta: float) -> void:
 
     var turn_factor := clamp(abs(speed) / MAX_SPEED, 0.12, 1.0)
     car.rotate_y(-steer * 1.55 * delta * turn_factor * (1.0 if speed >= 0.0 else -1.0))
+    var previous_position := car.position
     car.translate(Vector3(0, 0, -speed * delta))
     car.position.x = clamp(car.position.x, -222.0, 222.0)
     car.position.z = clamp(car.position.z, -222.0, 222.0)
+    if _inside_building_lot(car.position):
+        car.position = previous_position
+        speed = 0.0
+        collision_cooldown = 1.0
 
     _update_traffic_lights()
     collision_cooldown = maxf(0.0, collision_cooldown - delta)
