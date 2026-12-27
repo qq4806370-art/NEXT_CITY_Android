@@ -63,6 +63,13 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: Build original 4K city PBR assets
+        run: |
+          python3 -m pip install --disable-pip-version-check numpy pillow
+          python3 tools/build_city_textures.py
+          du -sh assets/generated
+          find assets/generated -maxdepth 1 -type f | wc -l
+
       - name: Import project
         run: godot --headless --editor --path . --import
 
