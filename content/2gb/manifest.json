@@ -1,0 +1,25 @@
+{
+  "product": "NEXT CITY",
+  "edition": "2gb-content",
+  "manifest_version": 1,
+  "status": "planning",
+  "target_installed_content_bytes": 2000000000,
+  "minimum_free_space_bytes": 2400000000,
+  "packs": [
+    {"id":"coastal_core","target_bytes":420000000,"status":"not_built"},
+    {"id":"downtown_landmarks","target_bytes":360000000,"status":"not_built"},
+    {"id":"waterfront_islands","target_bytes":260000000,"status":"not_built"},
+    {"id":"vehicles","target_bytes":300000000,"status":"not_built"},
+    {"id":"people_animation","target_bytes":220000000,"status":"not_built"},
+    {"id":"audio","target_bytes":120000000,"status":"not_built"},
+    {"id":"missions_locations","target_bytes":100000000,"status":"not_built"},
+    {"id":"high_resolution_textures","target_bytes":220000000,"status":"not_built"}
+  ],
+  "integrity": {"algorithm":"sha256","required":true},
+  "policy": {
+    "no_padding_or_duplicate_assets": true,
+    "record_asset_license_and_attribution": true,
+    "stream_districts_on_demand": true,
+    "keep_android_and_pc_quality_targets_separate": true
+  }
+}
