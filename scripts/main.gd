@@ -37,6 +37,7 @@ var collision_cooldown := 0.0
 var signal_is_red := true
 var content_panel: PanelContainer
 var content_status_label: Label
+var coastal_assets_loaded := false
 var sun_light: DirectionalLight3D
 var vehicle_headlights: Array[SpotLight3D] = []
 var world_environment: WorldEnvironment
@@ -138,6 +139,42 @@ func _ready() -> void:
     _build_traffic()
     _build_pedestrians()
     _build_ui()
+    if ContentPacks.is_pack_installed("coastal_core"):
+        _load_coastal_core_assets()
+
+func _load_coastal_core_assets() -> void:
+    if coastal_assets_loaded:
+        return
+    var specs := [
+        {"file": "coastal_residential_tower.glb", "position": Vector3(126, 0, -126), "scale": Vector3.ONE},
+        {"file": "coastal_street_lamp.glb", "position": Vector3(105, 0, -94), "scale": Vector3.ONE},
+        {"file": "coastal_bus_shelter.glb", "position": Vector3(84, 0, -108), "scale": Vector3.ONE},
+        {"file": "coastal_traffic_signal.glb", "position": Vector3(84, 0, -126), "scale": Vector3.ONE},
+        {"file": "coastal_street_furniture.glb", "position": Vector3(98, 0, -112), "scale": Vector3.ONE}
+    ]
+    var loaded_count := 0
+    for spec in specs:
+        var asset_path := "user://content_packs/coastal_core/" + str(spec["file"])
+        if not FileAccess.file_exists(asset_path):
+            continue
+        var document := GLTFDocument.new()
+        var state := GLTFState.new()
+        var parse_error := document.append_from_file(ProjectSettings.globalize_path(asset_path), state)
+        if parse_error != OK:
+            push_warning("NEXT CITY could not import content asset: %s" % spec["file"])
+            continue
+        var instance := document.generate_scene(state)
+        if instance == null:
+            continue
+        instance.name = str(spec["file"]).get_basename()
+        instance.position = spec["position"]
+        instance.scale = spec["scale"]
+        add_child(instance)
+        loaded_count += 1
+    coastal_assets_loaded = loaded_count == specs.size()
+    if content_status_label != null:
+        content_status_label.text = "海岸城区资源已加载：%d / %d 个模型" % [loaded_count, specs.size()]
+    print("NEXT CITY coastal core runtime assets loaded: %d/%d" % [loaded_count, specs.size()])
 
 func _load_quality_profile() -> void:
     var config := ConfigFile.new()
@@ -976,7 +1013,7 @@ func _build_content_catalog(layer: CanvasLayer) -> void:
         pack_button.text = "%s  •  %d MB  •  %s" % [
             str(entry.get("id", "pack")).replace("_", " ").to_upper(),
             target_mb,
-            "已安装" if ContentPacks.is_pack_installed(pack_id) else "待发布"
+            "已安装" if ContentPacks.is_pack_installed(pack_id) else ("可下载" if not str(entry.get("url", "")).is_empty() else "制作中")
         ]
         pack_button.custom_minimum_size.y = 42
         pack_button.add_theme_font_size_override("font_size", 11)
@@ -984,7 +1021,11 @@ func _build_content_catalog(layer: CanvasLayer) -> void:
         pack_list.add_child(pack_button)
 
     content_status_label = Label.new()
-    content_status_label.text = "目标内容：2,000 MB  |  当前资源包尚未发布"
+    var published_bytes := 0
+    for entry in ContentPacks.get_pack_catalog():
+        if str(entry.get("status", "")) == "published":
+            published_bytes += int(entry.get("installed_bytes", 0))
+    content_status_label.text = "已发布真实资源：%.2f MB  /  目标 2,000 MB" % (float(published_bytes) / 1000000.0)
     content_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     content_status_label.add_theme_font_size_override("font_size", 11)
     content_status_label.add_theme_color_override("font_color", Color(0.66, 0.82, 0.9))
@@ -1001,6 +1042,8 @@ func _build_content_catalog(layer: CanvasLayer) -> void:
 func _on_pack_status_changed(pack_id: String, status: String, detail: String) -> void:
     if content_status_label != null:
         content_status_label.text = "%s  •  %s  •  %s" % [pack_id, status.to_upper(), detail]
+    if pack_id == "coastal_core" and status == "installed":
+        _load_coastal_core_assets()
 
 func _button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var b := Button.new()
