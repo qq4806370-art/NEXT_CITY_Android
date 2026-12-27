@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048">
+<defs>
+ <linearGradient id="as" x2="0" y2="1"><stop stop-color="#343b43"/><stop offset=".5" stop-color="#252c33"/><stop offset="1" stop-color="#30373d"/></linearGradient>
+ <pattern id="grain" width="96" height="96" patternUnits="userSpaceOnUse">
+  <path d="M4 12l9 -2m22 24l5 1m-8 30l12 -3m23 -40l8 2m-5 58l14 -1m-55 5l5 2m65 -67l4 -2" stroke="#89919a" stroke-opacity=".22" stroke-width="2"/>
+  <circle cx="19" cy="61" r="2" fill="#111820" opacity=".55"/><circle cx="73" cy="17" r="3" fill="#101820" opacity=".4"/>
+ </pattern>
+ <pattern id="crack" width="512" height="512" patternUnits="userSpaceOnUse">
+  <path d="M40 0l-9 63 28 42 -13 53 31 40 -9 54 48 34 -5 67 35 46 -17 63 31 50" fill="none" stroke="#111820" stroke-opacity=".32" stroke-width="3"/>
+  <path d="M390 0l-21 62 34 38 -12 76 39 42 -20 64 44 46 -12 74 38 42" fill="none" stroke="#a0a8ad" stroke-opacity=".12" stroke-width="2"/>
+ </pattern>
+</defs>
+<rect width="2048" height="2048" fill="url(#as)"/><rect width="2048" height="2048" fill="url(#grain)"/><rect width="2048" height="2048" fill="url(#crack)"/>
+<g opacity=".13" fill="#d6dce0"><path d="M0 280h2048v3H0zm0 740h2048v2H0zm0 810h2048v2H0z"/></g>
+</svg>
