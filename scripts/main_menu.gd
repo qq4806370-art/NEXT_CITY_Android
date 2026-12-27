@@ -84,7 +84,7 @@ func _build_screen() -> void:
     layout.add_child(quality_title)
 
     standard_button = Button.new()
-    standard_button.text = "标准画质资源  ·  下载较小"
+    standard_button.text = "性能优先  ·  Snapdragon 662 推荐"
     standard_button.custom_minimum_size.y = 48
     standard_button.pressed.connect(func():
         selected_quality = "standard"
@@ -104,7 +104,7 @@ func _build_screen() -> void:
     layout.add_child(high_button)
 
     var info := Label.new()
-    info.text = "可切换性能配置。当前城市为程序生成试玩场景，并非完整高清资源版。"
+    info.text = "Snapdragon 662：性能优先配置，目标稳定 30 FPS；关闭高成本特效并减少远景建筑、车辆和行人。当前城市仍为试玩场景。"
     info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     info.add_theme_font_size_override("font_size", 11)
     info.add_theme_color_override("font_color", Color(0.69, 0.78, 0.83))
@@ -144,7 +144,7 @@ func _build_screen() -> void:
 func _refresh_quality_buttons() -> void:
     if standard_button == null or high_button == null:
         return
-    standard_button.text = ("✓  " if selected_quality == "standard" else "") + "标准画质资源  ·  下载较小"
+    standard_button.text = ("✓  " if selected_quality == "standard" else "") + "性能优先  ·  Snapdragon 662 推荐"
     high_button.text = ("✓  " if selected_quality == "high" else "") + "高清画质资源  ·  更多细节"
 
 func _download_selected() -> void:
