@@ -578,6 +578,8 @@ func _process(delta: float) -> void:
         elif vehicle.position.z < -225.0:
             vehicle.position.z = 225.0
         if collision_cooldown <= 0.0 and Vector2(car.position.x - vehicle.position.x, car.position.z - vehicle.position.z).length() < 3.4:
+            # Roll back the player car so a traffic impact cannot leave vehicles interpenetrating.
+            car.position = previous_position
             speed = 0.0
             collision_cooldown = 1.5
 
