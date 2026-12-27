@@ -64,7 +64,7 @@ func _load_quality_profile() -> void:
     else:
         quality_profile = "standard"
         radius = 4
-        building_variants = 1
+        building_variants = 2
         traffic_count = 3
         pedestrian_count = 5
 
@@ -133,10 +133,12 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, roughness :
     var mat := StandardMaterial3D.new()
     mat.albedo_color = color
     mat.roughness = roughness
-    if roughness <= 0.4 and size.y > 10.0:
-        mat.albedo_texture = load("res://assets/textures/facade_glass.svg")
-    elif roughness >= 0.7 and (size.x > 100.0 or size.z > 100.0) and color.r < 0.2:
+    if roughness >= 0.7 and (size.x > 100.0 or size.z > 100.0) and color.r < 0.2:
         mat.albedo_texture = load("res://assets/textures/asphalt.svg")
+    elif roughness <= 0.4 and size.y > 10.0:
+        mat.albedo_texture = load("res://assets/textures/facade_glass.svg")
+    elif roughness >= 0.55 and size.y <= 2.2 and size.x > 8.0 and size.z > 8.0:
+        mat.albedo_texture = load("res://assets/textures/concrete.svg")
     item.material_override = mat
     item.position = pos
     parent.add_child(item)
