@@ -2,7 +2,11 @@ extends Node3D
 
 const BLOCK := 42.0
 const ROAD := 12.0
-const RADIUS := 5
+var radius := 5
+var building_variants := 1
+var traffic_count := 3
+var pedestrian_count := 5
+var quality_profile := "standard"
 const MAX_SPEED := 34.0
 const MAX_REVERSE := 9.0
 
@@ -29,6 +33,7 @@ var content_panel: PanelContainer
 var content_status_label: Label
 
 func _ready() -> void:
+    _load_quality_profile()
     _setup_world()
     _build_city()
     _build_checkpoints()
@@ -37,6 +42,22 @@ func _ready() -> void:
     _build_traffic()
     _build_pedestrians()
     _build_ui()
+
+func _load_quality_profile() -> void:
+    var config := ConfigFile.new()
+    if config.load("user://settings.cfg") == OK:
+        quality_profile = str(config.get_value("graphics", "download_profile", "standard"))
+    if quality_profile == "high":
+        radius = 5
+        building_variants = 2
+        traffic_count = 6
+        pedestrian_count = 10
+    else:
+        quality_profile = "standard"
+        radius = 4
+        building_variants = 1
+        traffic_count = 3
+        pedestrian_count = 5
 
 func _setup_world() -> void:
     var sun := DirectionalLight3D.new()
@@ -76,7 +97,7 @@ func _build_city() -> void:
     _box(self, Vector3(0, 0, -245), Vector3(110, 1, 42), Color(0.22, 0.28, 0.25))
     _box(self, Vector3(0, 1, -190), Vector3(18, 1.4, 95), Color(0.34, 0.36, 0.38))
 
-    for gx in range(-RADIUS, RADIUS + 1):
+    for gx in range(-radius, radius + 1):
         var x := float(gx) * BLOCK
         _box(self, Vector3(x, 0.03, 0), Vector3(ROAD, 0.12, 460), Color(0.065, 0.075, 0.085))
     for gz in range(-RADIUS, RADIUS + 1):
@@ -93,13 +114,13 @@ func _build_city() -> void:
 
     var rng := RandomNumberGenerator.new()
     rng.seed = 20261227
-    for gx in range(-RADIUS, RADIUS):
+    for gx in range(-radius, radius):
         for gz in range(-RADIUS, RADIUS):
             if abs(gx) <= 1 and abs(gz) <= 1:
                 continue
             var cx := (float(gx) + 0.5) * BLOCK
             var cz := (float(gz) + 0.5) * BLOCK
-            var count := 1
+            var count := building_variants
             for i in range(count):
                 var w := rng.randf_range(9.0, 16.0)
                 var d := rng.randf_range(9.0, 16.0)
@@ -222,8 +243,8 @@ func _build_car() -> void:
 
 func _build_traffic() -> void:
     var colors := [Color(0.12, 0.35, 0.72), Color(0.78, 0.78, 0.72), Color(0.12, 0.48, 0.32), Color(0.72, 0.48, 0.12), Color(0.28, 0.28, 0.32)]
-    for i in range(3):
-        var vehicle := _make_vehicle(self, colors[i])
+    for i in range(traffic_count):
+        var vehicle := _make_vehicle(self, colors[i % colors.size()])
         var lane := -3.0 if i % 2 == 0 else 3.0
         var z := -155.0 + float(i) * 68.0
         vehicle.position = Vector3(lane, 0.15, z)
@@ -231,7 +252,7 @@ func _build_traffic() -> void:
 
 func _build_pedestrians() -> void:
     var colors := [Color(0.82, 0.42, 0.20), Color(0.18, 0.42, 0.72), Color(0.72, 0.72, 0.62), Color(0.24, 0.55, 0.38)]
-    for i in range(5):
+    for i in range(pedestrian_count):
         var person := Node3D.new()
         add_child(person)
         var side := -1.0 if i % 2 == 0 else 1.0
@@ -259,7 +280,7 @@ func _build_ui() -> void:
     var labels := VBoxContainer.new()
     panel.add_child(labels)
     var title := Label.new()
-    title.text = "NEXT CITY  /  COASTAL DISTRICT"
+    title.text = "NEXT CITY  /  " + ("HIGH QUALITY" if quality_profile == "high" else "STANDARD")
     title.add_theme_font_size_override("font_size", 12)
     title.add_theme_color_override("font_color", Color(0.48, 0.78, 0.91))
     labels.add_child(title)
