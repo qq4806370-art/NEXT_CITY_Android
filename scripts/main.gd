@@ -140,12 +140,16 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, roughness :
     var mat := StandardMaterial3D.new()
     mat.albedo_color = color
     mat.roughness = roughness
-    if roughness >= 0.7 and (size.x > 100.0 or size.z > 100.0) and color.r < 0.2:
-        mat.albedo_texture = load("res://assets/textures/asphalt.svg")
+    if size.x > 100.0 and size.z > 40.0 and color.b > color.r * 2.0 and color.g > color.r * 2.0:
+        mat.albedo_texture = load("res://assets/textures/water_surface.svg")
+        mat.roughness = 0.24
+        mat.metallic = 0.12
+    elif roughness >= 0.7 and (size.x > 100.0 or size.z > 100.0) and color.r < 0.2:
+        mat.albedo_texture = load("res://assets/textures/road_surface.svg")
     elif roughness <= 0.4 and size.y > 10.0:
         mat.albedo_texture = load("res://assets/textures/downtown_facade_atlas.svg")
     elif roughness >= 0.55 and size.y <= 2.2 and size.x > 8.0 and size.z > 8.0:
-        mat.albedo_texture = load("res://assets/textures/concrete.svg")
+        mat.albedo_texture = load("res://assets/textures/sidewalk_pavers.svg")
     item.material_override = mat
     item.position = pos
     parent.add_child(item)
