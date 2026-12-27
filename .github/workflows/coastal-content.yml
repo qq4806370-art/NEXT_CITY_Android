@@ -74,14 +74,14 @@ jobs:
           unzip -t build/packs/downtown_landmarks-v1.zip
           cat build/packs/downtown_landmarks-v1.zip.json
           sha256sum build/packs/downtown_landmarks-v1.zip
-          python3 tools/package_content_pack.py \\\
-            --source build/content_source/vehicles \\\
+          python3 tools/package_content_pack.py \
+            --source build/content_source/vehicles \
             --output build/packs/vehicles-v1.zip
           unzip -t build/packs/vehicles-v1.zip
           cat build/packs/vehicles-v1.zip.json
           sha256sum build/packs/vehicles-v1.zip
-          python3 tools/package_content_pack.py \\\
-            --source build/content_source/people_animation \\\
+          python3 tools/package_content_pack.py \
+            --source build/content_source/people_animation \
             --output build/packs/people_animation-v1.zip
           unzip -t build/packs/people_animation-v1.zip
           cat build/packs/people_animation-v1.zip.json
