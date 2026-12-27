@@ -20,11 +20,17 @@ var right_down := false
 var pedestrians: Array[Dictionary] = []
 var checkpoint_index := 0
 var objective_label: Label
-var checkpoints := [Vector3(0, 0, -150), Vector3(84, 0, -84), Vector3(-84, 0, 84), Vector3(0, 0, 150)]
+var checkpoints := [Vector3(0, 0, -168), Vector3(84, 0, -84), Vector3(0, 0, 168), Vector3(-84, 0, 84)]
+var beacon_nodes: Array[MeshInstance3D] = []
+var traffic_lights: Array[MeshInstance3D] = []
+var collision_cooldown := 0.0
+var signal_is_red := true
 
 func _ready() -> void:
     _setup_world()
     _build_city()
+    _build_checkpoints()
+    _build_traffic_lights()
     _build_car()
     _build_traffic()
     _build_pedestrians()
@@ -127,6 +133,73 @@ func _build_street_lights() -> void:
             glow.light_energy = 0.35
             glow.omni_range = 7.0
             lamp.add_child(glow)
+
+
+func _emissive_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+    var item := _box(parent, pos, size, color, 0.25)
+    var mat := StandardMaterial3D.new()
+    mat.albedo_color = color
+    mat.emission_enabled = true
+    mat.emission = color
+    mat.emission_energy_multiplier = 1.8
+    item.material_override = mat
+    return item
+
+func _build_checkpoints() -> void:
+    for point in checkpoints:
+        var beacon := Node3D.new()
+        beacon.position = point
+        add_child(beacon)
+        var pillar := CylinderMesh.new()
+        pillar.top_radius = 0.22
+        pillar.bottom_radius = 0.42
+        pillar.height = 7.0
+        var post := MeshInstance3D.new()
+        post.mesh = pillar
+        post.position.y = 3.5
+        var mat := StandardMaterial3D.new()
+        mat.albedo_color = Color(0.08, 0.72, 1.0, 0.72)
+        mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        mat.emission_enabled = true
+        mat.emission = Color(0.04, 0.62, 1.0)
+        mat.emission_energy_multiplier = 2.5
+        post.material_override = mat
+        beacon.add_child(post)
+        var ring_mesh := CylinderMesh.new()
+        ring_mesh.top_radius = 2.4
+        ring_mesh.bottom_radius = 2.4
+        ring_mesh.height = 0.12
+        var ring := MeshInstance3D.new()
+        ring.mesh = ring_mesh
+        ring.position.y = 0.18
+        var ring_mat := StandardMaterial3D.new()
+        ring_mat.albedo_color = Color(0.05, 0.68, 1.0)
+        ring_mat.emission_enabled = true
+        ring_mat.emission = Color(0.02, 0.55, 1.0)
+        ring_mat.emission_energy_multiplier = 2.0
+        ring.material_override = ring_mat
+        beacon.add_child(ring)
+        beacon_nodes.append(post)
+
+func _build_traffic_lights() -> void:
+    for side in [-1.0, 1.0]:
+        var pole := Node3D.new()
+        pole.position = Vector3(side * 8.5, 0, 0)
+        add_child(pole)
+        _box(pole, Vector3(0, 3.1, 0), Vector3(0.18, 6.2, 0.18), Color(0.16, 0.18, 0.20))
+        _box(pole, Vector3(0, 5.7, 0), Vector3(0.75, 1.65, 0.42), Color(0.035, 0.04, 0.045))
+        var red := _emissive_box(pole, Vector3(0, 6.15, -0.23), Vector3(0.28, 0.28, 0.08), Color(1.0, 0.035, 0.02))
+        var green := _emissive_box(pole, Vector3(0, 5.25, -0.23), Vector3(0.28, 0.28, 0.08), Color(0.02, 0.9, 0.18))
+        traffic_lights.append(red)
+        traffic_lights.append(green)
+
+func _update_traffic_lights() -> void:
+    signal_is_red = fposmod(elapsed, 12.0) < 6.0
+    for i in range(traffic_lights.size()):
+        var active := (i % 2 == 0 and signal_is_red) or (i % 2 == 1 and not signal_is_red)
+        var mat := traffic_lights[i].material_override as StandardMaterial3D
+        mat.emission_energy_multiplier = 2.2 if active else 0.04
+        mat.albedo_color = Color(1.0, 0.035, 0.02) if i % 2 == 0 else Color(0.02, 0.9, 0.18)
 
 func _make_vehicle(parent: Node3D, body_color: Color, player := false) -> Node3D:
     var vehicle := Node3D.new()
@@ -264,13 +337,28 @@ func _process(delta: float) -> void:
     car.position.x = clamp(car.position.x, -222.0, 222.0)
     car.position.z = clamp(car.position.z, -222.0, 222.0)
 
+    _update_traffic_lights()
+    collision_cooldown = maxf(0.0, collision_cooldown - delta)
     for entry in traffic:
         var vehicle: Node3D = entry["node"]
-        vehicle.position.z += float(entry["direction"]) * float(entry["speed"]) * delta
+        var direction := float(entry["direction"])
+        var traffic_speed := float(entry["speed"])
+        if signal_is_red:
+            if direction > 0.0 and vehicle.position.z < -9.0 and vehicle.position.z + traffic_speed * delta > -9.0:
+                vehicle.position.z = -9.0
+            elif direction < 0.0 and vehicle.position.z > 9.0 and vehicle.position.z - traffic_speed * delta < 9.0:
+                vehicle.position.z = 9.0
+            else:
+                vehicle.position.z += direction * traffic_speed * delta
+        else:
+            vehicle.position.z += direction * traffic_speed * delta
         if vehicle.position.z > 225.0:
             vehicle.position.z = -225.0
         elif vehicle.position.z < -225.0:
             vehicle.position.z = 225.0
+        if collision_cooldown <= 0.0 and Vector2(car.position.x - vehicle.position.x, car.position.z - vehicle.position.z).length() < 3.4:
+            speed = 0.0
+            collision_cooldown = 1.5
 
     for entry in pedestrians:
         var person: Node3D = entry["node"]
@@ -281,8 +369,20 @@ func _process(delta: float) -> void:
 
     var target: Vector3 = checkpoints[checkpoint_index]
     var distance := Vector2(car.position.x - target.x, car.position.z - target.z).length()
-    if distance < 10.0:
+    if distance < 7.0:
         checkpoint_index = (checkpoint_index + 1) % checkpoints.size()
+        target = checkpoints[checkpoint_index]
+        distance = Vector2(car.position.x - target.x, car.position.z - target.z).length()
+    for i in range(beacon_nodes.size()):
+        var beacon_mat := beacon_nodes[i].material_override as StandardMaterial3D
+        var active := i == checkpoint_index
+        beacon_mat.emission_energy_multiplier = 3.2 if active else 0.45
+        beacon_mat.albedo_color = Color(0.04, 0.82, 1.0, 0.82) if active else Color(0.04, 0.34, 0.48, 0.48)
     speed_label.text = "%d km/h" % int(abs(speed) * 3.6)
     objective_label.text = "MISSION %02d  •  BEACON %.0f m" % [checkpoint_index + 1, distance]
-    status_label.text = "REVERSE" if speed < -0.5 else ("BRAKING" if braking else "DRIVE  •  TOUCH CONTROLS")
+    if collision_cooldown > 0.0:
+        status_label.text = "COLLISION  •  SLOW DOWN"
+    elif signal_is_red:
+        status_label.text = "RED LIGHT  •  DRIVE CAREFULLY"
+    else:
+        status_label.text = "REVERSE" if speed < -0.5 else ("BRAKING" if braking else "DRIVE  •  TOUCH CONTROLS")
