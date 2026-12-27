@@ -1,0 +1,1 @@
+The `android-apk.yml` workflow builds a debug APK on pushes to `main` and supports manual runs from the Actions tab. The resulting APK is uploaded as the `NEXT_CITY-Android-debug` artifact.
