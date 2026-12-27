@@ -25,6 +25,8 @@ var beacon_nodes: Array[MeshInstance3D] = []
 var traffic_lights: Array[MeshInstance3D] = []
 var collision_cooldown := 0.0
 var signal_is_red := true
+var content_panel: PanelContainer
+var content_status_label: Label
 
 func _ready() -> void:
     _setup_world()
@@ -277,10 +279,86 @@ func _build_ui() -> void:
     objective_label.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
     layer.add_child(objective_label)
 
+    _build_content_catalog(layer)
+
     _button(layer, "◀", Vector2(24, -104), "left")
     _button(layer, "▶", Vector2(112, -104), "right")
     _button(layer, "▲", Vector2(-112, -104), "gas")
     _button(layer, "▼", Vector2(-24, -104), "brake")
+
+
+func _build_content_catalog(layer: CanvasLayer) -> void:
+    var open_button := Button.new()
+    open_button.text = "2GB CONTENT"
+    open_button.position = Vector2(-158, 18)
+    open_button.anchor_left = 1.0
+    open_button.anchor_right = 1.0
+    open_button.custom_minimum_size = Vector2(140, 42)
+    layer.add_child(open_button)
+
+    content_panel = PanelContainer.new()
+    content_panel.position = Vector2(18, 170)
+    content_panel.custom_minimum_size = Vector2(330, 420)
+    content_panel.visible = false
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color(0.018, 0.035, 0.052, 0.96)
+    panel_style.set_corner_radius_all(12)
+    panel_style.set_content_margin_all(12)
+    content_panel.add_theme_stylebox_override("panel", panel_style)
+    layer.add_child(content_panel)
+
+    var layout := VBoxContainer.new()
+    content_panel.add_child(layout)
+    var heading := Label.new()
+    heading.text = "NEXT CITY  /  2GB CONTENT"
+    heading.add_theme_font_size_override("font_size", 16)
+    heading.add_theme_color_override("font_color", Color(0.45, 0.82, 1.0))
+    layout.add_child(heading)
+    var note := Label.new()
+    note.text = "真实资源包逐步发布；不会用空文件填充容量。"
+    note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    note.add_theme_font_size_override("font_size", 11)
+    layout.add_child(note)
+
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    layout.add_child(scroll)
+    var pack_list := VBoxContainer.new()
+    pack_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.add_child(pack_list)
+
+    for entry in ContentPacks.get_pack_catalog():
+        var pack_id := str(entry.get("id", "unknown"))
+        var target_mb := int(int(entry.get("target_bytes", 0)) / 1000000)
+        var pack_button := Button.new()
+        pack_button.text = "%s  •  %d MB  •  %s" % [
+            str(entry.get("id", "pack")).replace("_", " ").to_upper(),
+            target_mb,
+            "已安装" if ContentPacks.is_pack_installed(pack_id) else "待发布"
+        ]
+        pack_button.custom_minimum_size.y = 42
+        pack_button.add_theme_font_size_override("font_size", 11)
+        pack_button.pressed.connect(func(): ContentPacks.download_pack(pack_id))
+        pack_list.add_child(pack_button)
+
+    content_status_label = Label.new()
+    content_status_label.text = "目标内容：2,000 MB  |  当前资源包尚未发布"
+    content_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    content_status_label.add_theme_font_size_override("font_size", 11)
+    content_status_label.add_theme_color_override("font_color", Color(0.66, 0.82, 0.9))
+    layout.add_child(content_status_label)
+
+    var close_button := Button.new()
+    close_button.text = "关闭"
+    close_button.pressed.connect(func(): content_panel.visible = false)
+    layout.add_child(close_button)
+
+    open_button.pressed.connect(func(): content_panel.visible = not content_panel.visible)
+    ContentPacks.pack_status_changed.connect(_on_pack_status_changed)
+
+func _on_pack_status_changed(pack_id: String, status: String, detail: String) -> void:
+    if content_status_label != null:
+        content_status_label.text = "%s  •  %s  •  %s" % [pack_id, status.to_upper(), detail]
 
 func _button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var b := Button.new()
