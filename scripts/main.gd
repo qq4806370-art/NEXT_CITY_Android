@@ -1008,11 +1008,13 @@ func _build_content_catalog(layer: CanvasLayer) -> void:
 
     for entry in ContentPacks.get_pack_catalog():
         var pack_id := str(entry.get("id", "unknown"))
-        var target_mb := int(int(entry.get("target_bytes", 0)) / 1000000)
+        var published_mb := float(entry.get("installed_bytes", 0)) / 1000000.0
+        var target_mb := float(entry.get("target_bytes", 0)) / 1000000.0
+        var size_text := "%.2f MB 已发布" % published_mb if str(entry.get("status", "")) == "published" else "目标 %.0f MB" % target_mb
         var pack_button := Button.new()
-        pack_button.text = "%s  •  %d MB  •  %s" % [
+        pack_button.text = "%s  •  %s  •  %s" % [
             str(entry.get("id", "pack")).replace("_", " ").to_upper(),
-            target_mb,
+            size_text,
             "已安装" if ContentPacks.is_pack_installed(pack_id) else ("可下载" if not str(entry.get("url", "")).is_empty() else "制作中")
         ]
         pack_button.custom_minimum_size.y = 42
