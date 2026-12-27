@@ -287,20 +287,31 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, roughness :
     mat.albedo_color = color
     mat.roughness = roughness
     if size.x > 100.0 and size.z > 40.0 and color.b > color.r * 2.0 and color.g > color.r * 2.0:
-        mat.albedo_texture = load("res://assets/textures/water_surface.svg")
+        mat.albedo_texture = load("res://assets/generated/water_albedo.png")
         mat.roughness = 0.24
         mat.metallic = 0.12
     elif roughness >= 0.7 and (size.x > 100.0 or size.z > 100.0) and color.r < 0.2:
-        mat.albedo_texture = load("res://assets/textures/asphalt_aggregate_02.svg")
+        mat.albedo_texture = load("res://assets/generated/road_albedo.png")
     elif roughness <= 0.4 and size.y > 10.0:
-        mat.albedo_texture = load("res://assets/textures/downtown_facade_atlas.svg")
+        mat.albedo_texture = load("res://assets/generated/glass_albedo.png")
     elif roughness >= 0.55 and size.y <= 2.2 and size.x > 8.0 and size.z > 8.0:
-        mat.albedo_texture = load("res://assets/textures/granite_paving_02.svg")
+        mat.albedo_texture = load("res://assets/generated/granite_albedo.png")
     elif roughness <= 0.25 and size.y <= 2.2:
-        mat.albedo_texture = load("res://assets/textures/brushed_alloy_02.svg")
+        mat.albedo_texture = load("res://assets/generated/alloy_albedo.png")
         mat.metallic = 0.62
     elif roughness >= 0.55 and size.y > 2.2:
-        mat.albedo_texture = load("res://assets/textures/concrete_weathered_02.svg")
+        mat.albedo_texture = load("res://assets/generated/concrete_albedo.png")
+    if mat.albedo_texture != null:
+        var texture_path := str(mat.albedo_texture.resource_path)
+        var material_key := texture_path.get_file().get_basename().replace("_albedo", "")
+        var normal_path := "res://assets/generated/%s_normal.png" % material_key
+        var orm_path := "res://assets/generated/%s_orm.png" % material_key
+        if ResourceLoader.exists(normal_path):
+            mat.normal_enabled = true
+            mat.normal_texture = load(normal_path)
+        if ResourceLoader.exists(orm_path):
+            mat.roughness_texture = load(orm_path)
+            mat.metallic_texture = load(orm_path)
     item.material_override = mat
     item.position = pos
     parent.add_child(item)
@@ -350,7 +361,7 @@ func _build_city() -> void:
                 var tower_body := _box(building, Vector3(0, h * 0.5, 0), Vector3(w, h, d), base, 0.34)
                 if (gx + gz + i) % 2 == 0:
                     var facade_material := StandardMaterial3D.new()
-                    facade_material.albedo_texture = load("res://assets/textures/glass_tower_facade_02.svg")
+                    facade_material.albedo_texture = load("res://assets/generated/glass_albedo.png")
                     facade_material.roughness = 0.32
                     facade_material.metallic = 0.18
                     tower_body.material_override = facade_material
