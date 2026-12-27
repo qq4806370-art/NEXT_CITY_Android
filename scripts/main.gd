@@ -51,6 +51,9 @@ var vehicle_condition := 100.0
 var service_button: Button
 var service_hint: Label
 var service_stations: Array[Vector3] = []
+var economy_label: Label
+var autosave_timer := 0.0
+var last_checkpoint_distance := 0.0
 
 func _build_service_stations() -> void:
     service_stations = [Vector3(-84.0, 0.0, 0.0), Vector3(84.0, 0.0, 84.0), Vector3(126.0, 0.0, -168.0)]
@@ -749,6 +752,13 @@ func _build_player_character() -> void:
     player_camera.look_at(player_character.global_position + Vector3(0, 1.1, -8.0), Vector3.UP)
     player_character.visible = false
 
+func _format_race_time(value: float) -> String:
+    if value <= 0.0:
+        return "--:--"
+    var minutes := int(value / 60.0)
+    var seconds := int(fposmod(value, 60.0))
+    return "%02d:%02d" % [minutes, seconds]
+
 func _toggle_drive_mode() -> void:
     driving_mode = not driving_mode
     if driving_mode:
@@ -809,6 +819,12 @@ func _build_ui() -> void:
     objective_label.add_theme_font_size_override("font_size", 12)
     objective_label.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
     layer.add_child(objective_label)
+    economy_label = Label.new()
+    economy_label.position = Vector2(18, 174)
+    economy_label.add_theme_font_size_override("font_size", 10)
+    economy_label.add_theme_color_override("font_color", Color(0.72, 0.84, 0.88))
+    economy_label.text = "FUEL 100%   CONDITION 100%\\nCAREER 0 ROUTES   BEST --:--"
+    layer.add_child(economy_label)
 
     _build_content_catalog(layer)
     service_hint = Label.new()
@@ -1060,6 +1076,10 @@ func _process(delta: float) -> void:
         if vehicle_condition <= 0.0:
             speed = move_toward(speed, minf(speed, 8.0), 10.0 * delta)
     _update_service_ui()
+    autosave_timer += delta
+    if autosave_timer >= 20.0:
+        autosave_timer = 0.0
+        _save_progress()
     mission_elapsed += delta
     var mission_position: Vector3 = car.position if driving_mode else player_character.position
     var target: Vector3 = checkpoints[checkpoint_index]
@@ -1076,7 +1096,7 @@ func _process(delta: float) -> void:
             checkpoint_index = 0
             status_label.text = "ROUTE COMPLETE  •  +500 CREDITS"
         target = checkpoints[checkpoint_index]
-        distance = Vector2(car.position.x - target.x, car.position.z - target.z).length()
+        distance = Vector2(mission_position.x - target.x, mission_position.z - target.z).length()
     for i in range(beacon_nodes.size()):
         var beacon_mat := beacon_nodes[i].material_override as StandardMaterial3D
         var active := i == checkpoint_index
@@ -1084,6 +1104,8 @@ func _process(delta: float) -> void:
         beacon_mat.albedo_color = Color(0.04, 0.82, 1.0, 0.82) if active else Color(0.04, 0.34, 0.48, 0.48)
     speed_label.text = ("%d km/h" % int(abs(speed) * 3.6)) if driving_mode else ("%0.1f m/s  •  WALK" % abs(speed))
     objective_label.text = "ROUTE %02d/04  •  %.0f m  •  %d CR" % [checkpoint_index + 1, distance, credits]
+    if economy_label != null:
+        economy_label.text = "FUEL %03d%%   CONDITION %03d%%\nCAREER %d ROUTES   BEST %s" % [int(fuel_level), int(vehicle_condition), completed_routes, _format_race_time(mission_best_time)]
     if collision_cooldown > 0.0:
         status_label.text = "COLLISION  •  SLOW DOWN"
     elif signal_is_red:
