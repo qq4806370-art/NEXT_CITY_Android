@@ -53,6 +53,7 @@ func _ready() -> void:
     _build_waterfront()
     _build_marina_fleet()
     _build_ferry_terminal()
+    _build_metro_corridor()
     _build_city_props()
     _build_checkpoints()
     _build_traffic_lights()
@@ -1032,3 +1033,53 @@ func _build_ferry_terminal() -> void:
         _box(terminal, Vector3(float(x), 0.48, 8.0), Vector3(1.5, 0.035, 0.22), Color(0.88, 0.72, 0.34), 0.6)
     _box(terminal, Vector3(0, 6.65, -1.7), Vector3(13.0, 1.25, 0.22), Color(0.035, 0.12, 0.18), 0.3)
     _emissive_box(terminal, Vector3(0, 6.68, -1.55), Vector3(10.8, 0.10, 0.08), Color(0.25, 0.72, 0.92))
+
+func _build_metro_corridor() -> void:
+    # Elevated coastal metro: viaduct, twin rails, station, platform equipment
+    # and a complete five-car train set. All geometry is part of the live scene.
+    var rail_y := 13.5
+    var rail_z := 42.0
+    _box(self, Vector3(0, rail_y, rail_z), Vector3(470, 1.15, 9.0), Color(0.34, 0.38, 0.41), 0.62)
+    for x in range(-220, 221, 22):
+        _box(self, Vector3(float(x), rail_y + 0.68, rail_z - 2.15), Vector3(0.16, 0.12, 3.1), Color(0.19, 0.21, 0.23), 0.34)
+        _box(self, Vector3(float(x), rail_y + 0.68, rail_z + 2.15), Vector3(0.16, 0.12, 3.1), Color(0.19, 0.21, 0.23), 0.34)
+    for side in [-1.0, 1.0]:
+        _box(self, Vector3(0, rail_y + 0.95, rail_z + side * 2.05), Vector3(470, 0.22, 0.22), Color(0.58, 0.62, 0.65), 0.22)
+    for x in range(-210, 211, 42):
+        _box(self, Vector3(float(x), 6.2, rail_z), Vector3(2.0, 12.4, 2.2), Color(0.40, 0.43, 0.45), 0.82)
+        _box(self, Vector3(float(x), 12.35, rail_z), Vector3(4.0, 0.42, 13.0), Color(0.26, 0.30, 0.33), 0.56)
+
+    # Central interchange station with a glazed concourse and weather canopy.
+    _box(self, Vector3(0, 14.35, rail_z), Vector3(72, 0.5, 24), Color(0.42, 0.46, 0.48), 0.58)
+    _box(self, Vector3(0, 18.2, rail_z + 8.4), Vector3(72, 7.2, 0.32), Color(0.12, 0.30, 0.38), 0.18)
+    _box(self, Vector3(0, 22.0, rail_z), Vector3(76, 0.42, 26), Color(0.18, 0.23, 0.27), 0.3)
+    for x in [-34.0, -17.0, 0.0, 17.0, 34.0]:
+        _box(self, Vector3(x, 18.0, rail_z - 8.8), Vector3(0.7, 7.0, 0.7), Color(0.58, 0.63, 0.66), 0.28)
+        _box(self, Vector3(x, 18.0, rail_z + 8.8), Vector3(0.7, 7.0, 0.7), Color(0.58, 0.63, 0.66), 0.28)
+        _emissive_box(self, Vector3(x, 22.35, rail_z), Vector3(8.0, 0.12, 0.12), Color(0.30, 0.78, 1.0))
+    for x in [-25.0, -12.5, 0.0, 12.5, 25.0]:
+        _box(self, Vector3(x, 15.2, rail_z - 8.5), Vector3(0.12, 1.5, 0.12), Color(0.80, 0.82, 0.84), 0.25)
+        _box(self, Vector3(x, 15.2, rail_z + 8.5), Vector3(0.12, 1.5, 0.12), Color(0.80, 0.82, 0.84), 0.25)
+    # Platform access stairs and elevator towers.
+    for side in [-1.0, 1.0]:
+        _box(self, Vector3(side * 27.0, 8.0, rail_z + side * 13.0), Vector3(7.0, 0.35, 20.0), Color(0.38, 0.42, 0.45), 0.7)
+        _box(self, Vector3(side * 31.0, 10.0, rail_z + side * 5.0), Vector3(4.0, 8.0, 4.0), Color(0.12, 0.28, 0.34), 0.2)
+    _emissive_box(self, Vector3(0, 24.0, rail_z - 12.2), Vector3(18.0, 1.1, 0.22), Color(0.08, 0.68, 0.92))
+
+    # Five articulated metro cars on the western track.
+    var train := Node3D.new()
+    train.position = Vector3(-76.0, rail_y + 1.35, rail_z - 2.0)
+    add_child(train)
+    for car_index in range(5):
+        var cx := float(car_index) * 14.2
+        _box(train, Vector3(cx, 0.0, 0.0), Vector3(13.6, 3.5, 3.25), Color(0.76, 0.80, 0.82), 0.26)
+        _box(train, Vector3(cx, 0.12, 1.67), Vector3(13.2, 0.42, 0.12), Color(0.02, 0.34, 0.53), 0.22)
+        _box(train, Vector3(cx, 0.72, 1.69), Vector3(10.8, 1.05, 0.08), Color(0.035, 0.16, 0.23), 0.12)
+        for wx in range(-5, 6, 2):
+            _box(train, Vector3(cx + float(wx), 0.76, 1.75), Vector3(1.15, 0.78, 0.06), Color(0.08, 0.28, 0.37), 0.12)
+        for wheel_x in [-4.5, 4.5]:
+            _cylinder_part(train, Vector3(cx + wheel_x, -1.62, 0.0), 0.58, 0.32, Color(0.10, 0.12, 0.14), true)
+        _emissive_box(train, Vector3(cx, -0.15, 1.72), Vector3(1.1, 0.16, 0.08), Color(0.12, 0.76, 1.0))
+        if car_index < 4:
+            _box(train, Vector3(cx + 7.0, 0.0, 0.0), Vector3(0.5, 2.6, 2.4), Color(0.14, 0.17, 0.19), 0.6)
+    _emissive_box(train, Vector3(35.8, 0.0, 1.72), Vector3(0.16, 0.34, 0.08), Color(1.0, 0.24, 0.08))
