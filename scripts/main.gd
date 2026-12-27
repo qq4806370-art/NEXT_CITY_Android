@@ -39,6 +39,7 @@ var content_panel: PanelContainer
 var content_status_label: Label
 var coastal_assets_loaded := false
 var waterfront_assets_loaded := false
+var downtown_assets_loaded := false
 var sun_light: DirectionalLight3D
 var vehicle_headlights: Array[SpotLight3D] = []
 var world_environment: WorldEnvironment
@@ -144,6 +145,40 @@ func _ready() -> void:
         _load_coastal_core_assets()
     if ContentPacks.is_pack_installed("waterfront_islands"):
         _load_waterfront_assets()
+    if ContentPacks.is_pack_installed("downtown_landmarks"):
+        _load_downtown_assets()
+
+func _load_downtown_assets() -> void:
+    if downtown_assets_loaded:
+        return
+    var specs := [
+        {"file": "downtown_skyline_cluster.glb", "position": Vector3(-280, 0, -180)},
+        {"file": "central_rail_station.glb", "position": Vector3(-180, 0, -180)},
+        {"file": "waterfront_shopping_mall.glb", "position": Vector3(-280, 0, -280)},
+        {"file": "city_stadium.glb", "position": Vector3(-180, 0, -300)}
+    ]
+    var loaded_count := 0
+    for spec in specs:
+        var asset_path := "user://content_packs/downtown_landmarks/" + str(spec["file"])
+        if not FileAccess.file_exists(asset_path):
+            continue
+        var document := GLTFDocument.new()
+        var state := GLTFState.new()
+        var parse_error := document.append_from_file(ProjectSettings.globalize_path(asset_path), state)
+        if parse_error != OK:
+            push_warning("NEXT CITY could not import downtown asset: %s" % spec["file"])
+            continue
+        var instance := document.generate_scene(state)
+        if instance == null:
+            continue
+        instance.name = str(spec["file"]).get_basename()
+        instance.position = spec["position"]
+        add_child(instance)
+        loaded_count += 1
+    downtown_assets_loaded = loaded_count == specs.size()
+    if content_status_label != null:
+        content_status_label.text = "市中心地标资源已加载：%d / %d 个模型" % [loaded_count, specs.size()]
+    print("NEXT CITY downtown runtime assets loaded: %d/%d" % [loaded_count, specs.size()])
 
 func _load_waterfront_assets() -> void:
     if waterfront_assets_loaded:
@@ -1084,6 +1119,8 @@ func _on_pack_status_changed(pack_id: String, status: String, detail: String) ->
         _load_coastal_core_assets()
     elif pack_id == "waterfront_islands" and status == "installed":
         _load_waterfront_assets()
+    elif pack_id == "downtown_landmarks" and status == "installed":
+        _load_downtown_assets()
 
 func _button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var b := Button.new()
