@@ -154,12 +154,16 @@ func _load_progress() -> void:
         completed_routes = int(config.get_value("career", "completed_routes", 0))
         credits = int(config.get_value("career", "credits", 0))
         mission_best_time = float(config.get_value("career", "best_time", 0.0))
+        fuel_level = clampf(float(config.get_value("vehicle", "fuel", 100.0)), 0.0, 100.0)
+        vehicle_condition = clampf(float(config.get_value("vehicle", "condition", 100.0)), 0.0, 100.0)
 
 func _save_progress() -> void:
     var config := ConfigFile.new()
     config.set_value("career", "completed_routes", completed_routes)
     config.set_value("career", "credits", credits)
     config.set_value("career", "best_time", mission_best_time)
+    config.set_value("vehicle", "fuel", fuel_level)
+    config.set_value("vehicle", "condition", vehicle_condition)
     config.save("user://progress.cfg")
 
 func _setup_world() -> void:
@@ -986,6 +990,8 @@ func _process(delta: float) -> void:
         car.position.z = clamp(car.position.z, -300.0, 222.0)
         if _inside_building_lot(car.position):
             car.position = previous_position
+            vehicle_condition = maxf(0.0, vehicle_condition - 8.0)
+            _save_progress()
             speed = 0.0
             collision_cooldown = 1.0
     else:
@@ -1027,6 +1033,8 @@ func _process(delta: float) -> void:
         if driving_mode and collision_cooldown <= 0.0 and Vector2(car.position.x - vehicle.position.x, car.position.z - vehicle.position.z).length() < 3.4:
             # Roll back the player car so a traffic impact cannot leave vehicles interpenetrating.
             car.position = previous_position
+            vehicle_condition = maxf(0.0, vehicle_condition - 12.0)
+            _save_progress()
             speed = 0.0
             collision_cooldown = 1.5
 
