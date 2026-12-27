@@ -196,7 +196,13 @@ func _build_city() -> void:
                 var building := Node3D.new()
                 building.position = Vector3(cx + ox, 0, cz + oz)
                 add_child(building)
-                _box(building, Vector3(0, h * 0.5, 0), Vector3(w, h, d), base, 0.34)
+                var tower_body := _box(building, Vector3(0, h * 0.5, 0), Vector3(w, h, d), base, 0.34)
+                if (gx + gz + i) % 2 == 0:
+                    var facade_material := StandardMaterial3D.new()
+                    facade_material.albedo_texture = load("res://assets/textures/glass_tower_facade_02.svg")
+                    facade_material.roughness = 0.32
+                    facade_material.metallic = 0.18
+                    tower_body.material_override = facade_material
                 _box(building, Vector3(0, 1.0, 0), Vector3(w + 1.2, 2.0, d + 1.2), Color(0.12, 0.15, 0.18))
                 _box(building, Vector3(0, h + 0.35, 0), Vector3(w + 0.7, 0.7, d + 0.7), Color(0.18, 0.23, 0.28), 0.4)
                 # A contrasting glass strip gives each tower a readable facade.
