@@ -11,23 +11,28 @@
       "target_bytes": 420000000,
       "status": "published",
       "version": 1,
-      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-4/coastal_core-v1.zip",
-      "sha256": "54381119235ef1e1cbf8a41c16ec7c883786bf23df76c1a29cffa6a4e7dcf92d",
+      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-6/coastal_core-v1.zip",
+      "sha256": "c29b844f4e835695109e6b624e60c22bbf84d7cf3ae3f8b0e90b2769299e42da",
       "archive_bytes": 71097,
       "installed_bytes": 485920
     },
     {
       "id": "downtown_landmarks",
       "target_bytes": 360000000,
-      "status": "not_built"
+      "status": "published",
+      "version": 1,
+      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-6/downtown_landmarks-v1.zip",
+      "sha256": "abc2c1df9f7575423c3c09f76187440648b5837df759d273065fc2596f2f41d0",
+      "archive_bytes": 141184,
+      "installed_bytes": 1058948
     },
     {
       "id": "waterfront_islands",
       "target_bytes": 260000000,
       "status": "published",
       "version": 1,
-      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-4/waterfront_islands-v1.zip",
-      "sha256": "50e9df6aad216eccd839d5de71a3521ce8afbf98bc0e14cb05f9b92ce36bd0ea",
+      "url": "https://github.com/qq4806370-art/NEXT_CITY_Android/releases/download/coastal-core-v1-6/waterfront_islands-v1.zip",
+      "sha256": "a4f75af84d9bfd2db9dbbb363a5cce846d6a35a617dbe4ba9be15a3eedcb498e",
       "archive_bytes": 65928,
       "installed_bytes": 481304
     },
