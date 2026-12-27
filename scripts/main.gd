@@ -38,6 +38,7 @@ var signal_is_red := true
 var content_panel: PanelContainer
 var content_status_label: Label
 var coastal_assets_loaded := false
+var waterfront_assets_loaded := false
 var sun_light: DirectionalLight3D
 var vehicle_headlights: Array[SpotLight3D] = []
 var world_environment: WorldEnvironment
@@ -141,6 +142,41 @@ func _ready() -> void:
     _build_ui()
     if ContentPacks.is_pack_installed("coastal_core"):
         _load_coastal_core_assets()
+    if ContentPacks.is_pack_installed("waterfront_islands"):
+        _load_waterfront_assets()
+
+func _load_waterfront_assets() -> void:
+    if waterfront_assets_loaded:
+        return
+    var specs := [
+        {"file": "artificial_island_district.glb", "position": Vector3(360, 0, -240), "scale": Vector3.ONE},
+        {"file": "cross_bay_bridge_module.glb", "position": Vector3(360, 0, -80), "scale": Vector3.ONE},
+        {"file": "ferry_terminal.glb", "position": Vector3(430, 0, -240), "scale": Vector3.ONE},
+        {"file": "container_cargo_ship.glb", "position": Vector3(470, 0, -110), "scale": Vector3.ONE}
+    ]
+    var loaded_count := 0
+    for spec in specs:
+        var asset_path := "user://content_packs/waterfront_islands/" + str(spec["file"])
+        if not FileAccess.file_exists(asset_path):
+            continue
+        var document := GLTFDocument.new()
+        var state := GLTFState.new()
+        var parse_error := document.append_from_file(ProjectSettings.globalize_path(asset_path), state)
+        if parse_error != OK:
+            push_warning("NEXT CITY could not import waterfront asset: %s" % spec["file"])
+            continue
+        var instance := document.generate_scene(state)
+        if instance == null:
+            continue
+        instance.name = str(spec["file"]).get_basename()
+        instance.position = spec["position"]
+        instance.scale = spec["scale"]
+        add_child(instance)
+        loaded_count += 1
+    waterfront_assets_loaded = loaded_count == specs.size()
+    if content_status_label != null:
+        content_status_label.text = "海湾人工岛资源已加载：%d / %d 个模型" % [loaded_count, specs.size()]
+    print("NEXT CITY waterfront runtime assets loaded: %d/%d" % [loaded_count, specs.size()])
 
 func _load_coastal_core_assets() -> void:
     if coastal_assets_loaded:
@@ -1046,6 +1082,8 @@ func _on_pack_status_changed(pack_id: String, status: String, detail: String) ->
         content_status_label.text = "%s  •  %s  •  %s" % [pack_id, status.to_upper(), detail]
     if pack_id == "coastal_core" and status == "installed":
         _load_coastal_core_assets()
+    elif pack_id == "waterfront_islands" and status == "installed":
+        _load_waterfront_assets()
 
 func _button(layer: CanvasLayer, caption: String, offset: Vector2, action: String) -> void:
     var b := Button.new()
