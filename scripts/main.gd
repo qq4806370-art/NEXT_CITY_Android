@@ -528,13 +528,24 @@ func _inside_building_lot(world_position: Vector3) -> bool:
 func _process(delta: float) -> void:
     elapsed += delta
     _update_day_night(delta)
-    steer = float(right_down) - float(left_down)
-    if braking:
+    # Keyboard support for desktop builds; touch controls remain available on Android.
+    var key_left := Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)
+    var key_right := Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)
+    var key_gas := Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)
+    var key_brake := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)
+    var active_throttle := maxf(throttle, 1.0 if key_gas else 0.0)
+    var active_brake := braking or key_brake
+    steer = float(right_down or key_right) - float(left_down or key_left)
+    if Input.is_key_pressed(KEY_R):
+        car.position = Vector3(0, 0.15, 0)
+        car.rotation = Vector3.ZERO
+        speed = 0.0
+    if active_brake:
         speed = move_toward(speed, 0.0, 30.0 * delta)
-        if abs(speed) < 0.6 and throttle <= 0.0:
+        if abs(speed) < 0.6 and active_throttle <= 0.0:
             speed = move_toward(speed, -MAX_REVERSE, 8.0 * delta)
     else:
-        speed = move_toward(speed, throttle * MAX_SPEED, 12.0 * delta)
+        speed = move_toward(speed, active_throttle * MAX_SPEED, 12.0 * delta)
 
     var turn_factor := clamp(abs(speed) / MAX_SPEED, 0.12, 1.0)
     car.rotate_y(-steer * 1.55 * delta * turn_factor * (1.0 if speed >= 0.0 else -1.0))
@@ -595,4 +606,4 @@ func _process(delta: float) -> void:
     elif signal_is_red:
         status_label.text = "RED LIGHT  •  DRIVE CAREFULLY"
     else:
-        status_label.text = "REVERSE" if speed < -0.5 else ("BRAKING" if braking else "DRIVE  •  TOUCH CONTROLS")
+        status_label.text = "REVERSE" if speed < -0.5 else ("BRAKING" if active_brake else "DRIVE  •  WASD / ARROWS / TOUCH")
