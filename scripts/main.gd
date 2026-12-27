@@ -24,7 +24,7 @@ var right_down := false
 var pedestrians: Array[Dictionary] = []
 var checkpoint_index := 0
 var objective_label: Label
-var checkpoints := [Vector3(0, 0, -168), Vector3(84, 0, -84), Vector3(0, 0, 168), Vector3(-84, 0, 84)]
+var checkpoints := [Vector3(0, 0, -258), Vector3(84, 0, -84), Vector3(0, 0, 168), Vector3(-84, 0, 84)]
 var beacon_nodes: Array[MeshInstance3D] = []
 var traffic_lights: Array[MeshInstance3D] = []
 var collision_cooldown := 0.0
@@ -541,7 +541,7 @@ func _process(delta: float) -> void:
     var previous_position := car.position
     car.translate(Vector3(0, 0, -speed * delta))
     car.position.x = clamp(car.position.x, -222.0, 222.0)
-    car.position.z = clamp(car.position.z, -222.0, 222.0)
+    car.position.z = clamp(car.position.z, -300.0, 222.0)
     if _inside_building_lot(car.position):
         car.position = previous_position
         speed = 0.0
