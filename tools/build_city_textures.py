@@ -23,6 +23,17 @@ materials = {
     "facade_stone": ((104, 119, 128), 0.62, "panel"),
     "sidewalk": ((156, 151, 137), 0.86, "pavers"),
     "roof_membrane": ((72, 81, 88), 0.74, "roof"),
+    "marble": ((154, 158, 160), 0.24, "marble"),
+    "painted_steel": ((74, 92, 105), 0.42, "painted_steel"),
+    "weathered_steel": ((91, 83, 69), 0.76, "weathered_steel"),
+    "timber_deck": ((116, 78, 48), 0.78, "timber"),
+    "roof_tile": ((112, 67, 52), 0.82, "roof_tile"),
+    "sand": ((177, 157, 116), 0.94, "sand"),
+    "grass": ((66, 103, 57), 0.96, "grass"),
+    "foliage": ((48, 91, 52), 0.92, "foliage"),
+    "ship_hull": ((43, 62, 76), 0.48, "ship_hull"),
+    "ceramic_panel": ((174, 181, 178), 0.34, "ceramic"),
+    "copper": ((139, 91, 62), 0.32, "copper"),
 }
 rng = np.random.default_rng(20261227)
 
@@ -65,6 +76,48 @@ for name, (base, rough, pattern) in materials.items():
     elif pattern == "roof":
         rib = np.minimum(X % 96, 96 - X % 96)
         detail = -11.0 * (rib < 4).astype(np.float32) + np.sin(Y * (2 * math.pi / 640)) * 3.0 + fine * 2.0
+    elif pattern == "marble":
+        veins = np.sin(X / 91.0 + np.sin(Y / 137.0) * 1.8 + np.sin(X / 311.0) * 0.8)
+        detail = veins * 15.0 + medium * 3.0 + fine * 1.4
+    elif pattern == "painted_steel":
+        u = np.minimum(X % 1024, 1024 - X % 1024)
+        v = np.minimum(Y % 512, 512 - Y % 512)
+        bolts = ((X % 256 < 8) & (Y % 256 < 8)).astype(np.float32)
+        detail = -13.0 * ((u < 5) | (v < 5)).astype(np.float32) + bolts * 22.0 + medium * 3.0
+    elif pattern == "weathered_steel":
+        corrosion = np.maximum(0.0, np.sin(X / 47.0 + medium * 0.8) * np.cos(Y / 83.0 + broad * 0.4))
+        detail = broad * 8.0 + medium * 6.0 + fine * 4.0 + corrosion * 12.0
+    elif pattern == "timber":
+        grain = np.sin(X / 13.0 + np.sin(Y / 71.0) * 1.7) + np.sin(X / 5.5) * 0.25
+        joints = (np.minimum(Y % 384, 384 - Y % 384) < 5).astype(np.float32)
+        detail = grain * 8.0 - joints * 17.0 + medium * 2.0
+    elif pattern == "roof_tile":
+        row = np.floor(Y / 160.0)
+        offset = (row % 2.0) * 128.0
+        seam_x = np.minimum((X + offset) % 256.0, 256.0 - ((X + offset) % 256.0))
+        seam_y = np.minimum(Y % 160.0, 160.0 - (Y % 160.0))
+        detail = -24.0 * ((seam_x < 5) | (seam_y < 5)).astype(np.float32) + medium * 3.0
+    elif pattern == "sand":
+        ripples = np.sin(Y / 19.0 + np.sin(X / 143.0) * 2.0) * 5.0
+        detail = ripples + broad * 7.0 + medium * 3.0 + fine * 2.0
+    elif pattern == "grass":
+        blades = np.sin(X * 0.21 + np.sin(Y * 0.035) * 2.0) * np.sin(Y * 0.09)
+        detail = blades * 8.0 + broad * 8.0 + medium * 4.0 + fine * 3.0
+    elif pattern == "foliage":
+        veins = np.sin(X / 17.0 + np.sin(Y / 29.0) * 2.0) * np.cos(Y / 23.0)
+        clusters = np.maximum(0.0, np.sin(X / 39.0) * np.cos(Y / 47.0))
+        detail = veins * 7.0 + clusters * 11.0 + broad * 5.0 + fine * 2.0
+    elif pattern == "ship_hull":
+        plate = np.minimum(X % 768.0, 768.0 - (X % 768.0))
+        weld = np.minimum(Y % 512.0, 512.0 - (Y % 512.0))
+        detail = -17.0 * ((plate < 5) | (weld < 4)).astype(np.float32) + medium * 4.0 + fine * 2.0
+    elif pattern == "ceramic":
+        u = np.minimum(X % 512.0, 512.0 - (X % 512.0))
+        v = np.minimum(Y % 512.0, 512.0 - (Y % 512.0))
+        detail = -22.0 * ((u < 6) | (v < 6)).astype(np.float32) + medium * 2.0
+    elif pattern == "copper":
+        patina = np.sin(X / 61.0 + np.sin(Y / 83.0)) * 6.0
+        detail = np.sin(Y * 0.28) * 4.0 + patina + broad * 5.0 + fine * 2.0
     elif pattern == "brick":
         row = np.floor(Y / 192)
         offset = (row % 2) * 256
