@@ -93,12 +93,12 @@ jobs:
           file build/NEXT_CITY-Android-debug.apk
           ls -lh build/NEXT_CITY-Android-debug.apk
 
-      - name: Enforce 500 MB APK release threshold
+      - name: Enforce 1,000 MB APK release threshold
         run: |
           APK_BYTES=$(stat -c%s build/NEXT_CITY-Android-debug.apk)
           echo "APK_BYTES=$APK_BYTES"
-          if [ "$APK_BYTES" -lt 500000000 ]; then
-            echo "APK is below the mandatory 500,000,000-byte threshold; refusing artifact upload and release."
+          if [ "$APK_BYTES" -lt 1000000000 ]; then
+            echo "APK is below the mandatory 1,000,000,000-byte threshold; refusing artifact upload and release."
             exit 1
           fi
 
