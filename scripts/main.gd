@@ -55,6 +55,7 @@ func _ready() -> void:
     _build_ferry_terminal()
     _build_metro_corridor()
     _build_container_terminal()
+    _build_rooftop_helipad()
     _build_city_props()
     _build_checkpoints()
     _build_traffic_lights()
@@ -1138,3 +1139,34 @@ func _build_container_terminal() -> void:
         _cylinder_part(self, Vector3(float(x), 0.8, -182.0), 0.32, 1.6, Color(0.18, 0.20, 0.21))
     for x in [92.0, 208.0]:
         _emissive_box(self, Vector3(x, 5.0, -181.0), Vector3(0.22, 7.0, 0.22), Color(0.98, 0.72, 0.30))
+
+func _build_rooftop_helipad() -> void:
+    # A landmark rooftop aviation pad and adjoining observation deck.
+    # Geometry is deliberately integrated into the downtown skyline.
+    var roof := Node3D.new()
+    roof.position = Vector3(-108.0, 0.0, -104.0)
+    add_child(roof)
+    _box(roof, Vector3(0, 43.0, 0), Vector3(44.0, 2.2, 38.0), Color(0.24, 0.28, 0.31), 0.72)
+    _box(roof, Vector3(0, 44.2, 0), Vector3(39.0, 0.18, 33.0), Color(0.12, 0.15, 0.18), 0.82)
+    # Helipad perimeter and central H marking.
+    for side in [-1.0, 1.0]:
+        _box(roof, Vector3(side * 14.0, 44.34, 0), Vector3(0.18, 0.04, 25.0), Color(0.92, 0.92, 0.86), 0.65)
+        _box(roof, Vector3(0, 44.34, side * 12.0), Vector3(28.0, 0.04, 0.18), Color(0.92, 0.92, 0.86), 0.65)
+    _box(roof, Vector3(-2.5, 44.38, 0), Vector3(1.0, 0.08, 9.0), Color(0.95, 0.95, 0.90), 0.6)
+    _box(roof, Vector3(2.5, 44.38, 0), Vector3(1.0, 0.08, 9.0), Color(0.95, 0.95, 0.90), 0.6)
+    _box(roof, Vector3(0, 44.38, 0), Vector3(6.0, 0.08, 1.0), Color(0.95, 0.95, 0.90), 0.6)
+    # Safety lights around the landing area.
+    for x in [-14.0, -7.0, 0.0, 7.0, 14.0]:
+        for z in [-12.0, 12.0]:
+            _emissive_box(roof, Vector3(x, 44.55, z), Vector3(0.5, 0.18, 0.5), Color(0.12, 0.82, 1.0))
+    # Observation lounge, glass balustrades and access core.
+    _box(roof, Vector3(0, 46.0, -14.2), Vector3(27.0, 3.0, 5.5), Color(0.12, 0.30, 0.37), 0.18)
+    _box(roof, Vector3(-13.0, 45.2, 0), Vector3(0.18, 1.8, 26.0), Color(0.36, 0.72, 0.80), 0.16)
+    _box(roof, Vector3(13.0, 45.2, 0), Vector3(0.18, 1.8, 26.0), Color(0.36, 0.72, 0.80), 0.16)
+    _box(roof, Vector3(0, 45.2, 12.0), Vector3(26.0, 1.8, 0.18), Color(0.36, 0.72, 0.80), 0.16)
+    _box(roof, Vector3(0, 47.7, -14.0), Vector3(29.0, 0.4, 7.0), Color(0.16, 0.20, 0.23), 0.32)
+    for x in [-10.0, -5.0, 0.0, 5.0, 10.0]:
+        _emissive_box(roof, Vector3(x, 47.95, -14.0), Vector3(0.8, 0.12, 0.12), Color(0.35, 0.78, 1.0))
+    # Rooftop antenna mast and red aviation beacon.
+    _cylinder_part(roof, Vector3(18.0, 49.0, -14.0), 0.16, 10.0, Color(0.45, 0.49, 0.52))
+    _emissive_box(roof, Vector3(18.0, 54.1, -14.0), Vector3(0.55, 0.35, 0.55), Color(1.0, 0.12, 0.06))
