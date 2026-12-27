@@ -251,7 +251,18 @@ func _load_quality_profile() -> void:
     var config := ConfigFile.new()
     if config.load("user://settings.cfg") == OK:
         quality_profile = str(config.get_value("graphics", "download_profile", "standard"))
-    if quality_profile == "high":
+
+    # Snapdragon 662 / Adreno 610 mobile preset.
+    # Keep the Windows high-quality profile independent from Android.
+    if OS.has_feature("android"):
+        Engine.max_fps = 30
+        Engine.physics_ticks_per_second = 30
+        quality_profile = "standard"
+        radius = 3
+        building_variants = 1
+        traffic_count = 2
+        pedestrian_count = 3
+    elif quality_profile == "high":
         radius = 5
         building_variants = 2
         traffic_count = 6
@@ -285,8 +296,8 @@ func _setup_world() -> void:
     sun_light = DirectionalLight3D.new()
     sun_light.rotation_degrees = Vector3(-48, -28, 0)
     sun_light.light_energy = 1.25
-    sun_light.shadow_enabled = quality_profile == "high"
-    sun_light.directional_shadow_max_distance = 180.0 if quality_profile == "high" else 90.0
+    sun_light.shadow_enabled = quality_profile == "high" and not OS.has_feature("android")
+    sun_light.directional_shadow_max_distance = 180.0 if quality_profile == "high" else 65.0
     sun_light.shadow_bias = 0.035
     sun_light.shadow_normal_bias = 1.2
     sun_light.shadow_blur = 2.0 if quality_profile == "high" else 0.0
@@ -315,15 +326,15 @@ func _setup_world() -> void:
     env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.tonemap_exposure = 1.05
-    env.fog_enabled = true
+    env.fog_enabled = quality_profile == "high" and not OS.has_feature("android")
     env.fog_light_color = Color(0.60, 0.72, 0.82)
     env.fog_density = 0.00135 if quality_profile == "high" else 0.0018
-    env.glow_enabled = quality_profile == "high"
+    env.glow_enabled = quality_profile == "high" and not OS.has_feature("android")
     env.glow_intensity = 0.65 if quality_profile == "high" else 0.0
     env.glow_strength = 0.8
     env.glow_bloom = 0.08
     env.glow_hdr_threshold = 1.15
-    env.adjustment_enabled = quality_profile == "high"
+    env.adjustment_enabled = quality_profile == "high" and not OS.has_feature("android")
     env.adjustment_contrast = 1.08
     env.adjustment_saturation = 1.12
     world_environment.environment = env
