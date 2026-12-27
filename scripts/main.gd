@@ -31,11 +31,15 @@ var collision_cooldown := 0.0
 var signal_is_red := true
 var content_panel: PanelContainer
 var content_status_label: Label
+var sun_light: DirectionalLight3D
+var world_environment: WorldEnvironment
+var day_cycle := 0.0
 
 func _ready() -> void:
     _load_quality_profile()
     _setup_world()
     _build_city()
+    _build_waterfront()
     _build_checkpoints()
     _build_traffic_lights()
     _build_car()
@@ -60,23 +64,47 @@ func _load_quality_profile() -> void:
         pedestrian_count = 5
 
 func _setup_world() -> void:
-    var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48, -28, 0)
-    sun.light_energy = 1.25
-    sun.shadow_enabled = false
-    add_child(sun)
+    sun_light = DirectionalLight3D.new()
+    sun_light.rotation_degrees = Vector3(-48, -28, 0)
+    sun_light.light_energy = 1.25
+    sun_light.shadow_enabled = quality_profile == "high"
+    sun_light.directional_shadow_max_distance = 90.0
+    add_child(sun_light)
 
-    var world := WorldEnvironment.new()
+    world_environment = WorldEnvironment.new()
     var env := Environment.new()
     env.background_mode = Environment.BG_SKY
-    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color(0.62, 0.72, 0.82)
+    var sky := Sky.new()
+    var sky_material := ProceduralSkyMaterial.new()
+    sky_material.sky_top_color = Color(0.12, 0.30, 0.52)
+    sky_material.sky_horizon_color = Color(0.68, 0.78, 0.86)
+    sky_material.ground_bottom_color = Color(0.07, 0.09, 0.12)
+    sky_material.ground_horizon_color = Color(0.42, 0.48, 0.52)
+    sky_material.sun_angle_max = 18.0
+    sky.sky_material = sky_material
+    env.sky = sky
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
     env.ambient_light_energy = 0.72
+    env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
     env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.tonemap_exposure = 1.05
-    env.fog_enabled = false
-    world.environment = env
-    add_child(world)
+    env.fog_enabled = true
+    env.fog_light_color = Color(0.60, 0.72, 0.82)
+    env.fog_density = 0.0018
+    world_environment.environment = env
+    add_child(world_environment)
+    _update_day_night(0.0)
+
+func _update_day_night(delta: float) -> void:
+    day_cycle = fposmod(day_cycle + delta / 180.0, 1.0)
+    var angle := day_cycle * TAU - PI * 0.5
+    var daylight := clampf(sin(angle) * 0.5 + 0.5, 0.06, 1.0)
+    sun_light.rotation_degrees = Vector3(-90.0 * daylight - 8.0, -28.0, 0.0)
+    sun_light.light_energy = lerpf(0.12, 1.35, daylight)
+    var env := world_environment.environment
+    env.ambient_light_energy = lerpf(0.22, 0.82, daylight)
+    env.fog_light_color = Color(0.075, 0.11, 0.19).lerp(Color(0.62, 0.74, 0.84), daylight)
+    env.background_energy_multiplier = lerpf(0.35, 1.0, daylight)
 
 func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, roughness := 0.78) -> MeshInstance3D:
     var item := MeshInstance3D.new()
@@ -147,6 +175,29 @@ func _build_city() -> void:
                 _box(building, Vector3(0, h + 2.05, 0), Vector3(w * 0.52, 0.16, d * 0.52), Color(0.34, 0.42, 0.47), 0.32)
 
     _build_street_lights()
+
+func _build_waterfront() -> void:
+    # Coastal boulevard, bridge deck, piers and a compact artificial-island district.
+    var deck_material := Color(0.105, 0.12, 0.13)
+    _box(self, Vector3(0, 1.05, -218), Vector3(30, 0.7, 92), deck_material, 0.82)
+    _box(self, Vector3(0, 1.48, -218), Vector3(0.32, 0.08, 92), Color(0.88, 0.78, 0.48), 0.7)
+    for side in [-1.0, 1.0]:
+        _box(self, Vector3(side * 14.1, 2.0, -218), Vector3(0.42, 1.6, 92), Color(0.42, 0.48, 0.51), 0.36)
+        for z in range(-258, -176, 16):
+            _box(self, Vector3(side * 14.1, 0.2, float(z)), Vector3(1.2, 2.4, 1.2), Color(0.34, 0.38, 0.40), 0.65)
+    for z in [-242.0, -218.0, -194.0]:
+        for x in [-11.0, 11.0]:
+            _box(self, Vector3(x, -5.0, z), Vector3(1.8, 12.0, 2.0), Color(0.30, 0.34, 0.36), 0.78)
+    # Island promenade and planted public space.
+    _box(self, Vector3(0, 0.05, -270), Vector3(112, 0.35, 28), Color(0.42, 0.43, 0.38), 0.9)
+    _box(self, Vector3(0, 0.28, -280), Vector3(78, 0.18, 8), Color(0.62, 0.61, 0.52), 0.88)
+    for x in range(-34, 35, 17):
+        _box(self, Vector3(float(x), 1.6, -269), Vector3(2.0, 3.2, 2.0), Color(0.28, 0.34, 0.25), 0.95)
+        _box(self, Vector3(float(x), 3.5, -269), Vector3(6.0, 1.4, 6.0), Color(0.12, 0.29, 0.16), 0.96)
+    # Marina piers and mooring lights.
+    for x in [-28.0, -14.0, 14.0, 28.0]:
+        _box(self, Vector3(x, 0.2, -290), Vector3(3.0, 0.5, 22.0), Color(0.34, 0.27, 0.19), 0.9)
+        _emissive_box(self, Vector3(x, 1.5, -280), Vector3(0.18, 2.6, 0.18), Color(0.95, 0.68, 0.32))
 
 func _add_tower_windows(parent: Node3D, width: float, height: float, depth: float) -> void:
     # Instanced PBR window geometry: many visible panes with a small draw-call footprint.
@@ -476,6 +527,7 @@ func _inside_building_lot(world_position: Vector3) -> bool:
 
 func _process(delta: float) -> void:
     elapsed += delta
+    _update_day_night(delta)
     steer = float(right_down) - float(left_down)
     if braking:
         speed = move_toward(speed, 0.0, 30.0 * delta)
