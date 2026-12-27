@@ -193,6 +193,29 @@ func _build_city() -> void:
                 _box(building, Vector3(0, h + 1.15, 0), Vector3(w * 0.42, 1.6, d * 0.42), Color(0.12, 0.16, 0.19), 0.58)
                 _box(building, Vector3(0, h + 2.05, 0), Vector3(w * 0.52, 0.16, d * 0.52), Color(0.34, 0.42, 0.47), 0.32)
 
+    # Make the downtown skyline unmistakably visible from the spawn road.
+    # The inner blocks are intentionally left open for the boulevard, so add
+    # landmark towers along its forward approach rather than leaving a blue horizon.
+    var landmarks := [
+        Vector3(-22.0, 0.0, -54.0), Vector3(22.0, 0.0, -54.0),
+        Vector3(-24.0, 0.0, -102.0), Vector3(24.0, 0.0, -102.0),
+        Vector3(-62.0, 0.0, -34.0), Vector3(62.0, 0.0, -34.0),
+        Vector3(-64.0, 0.0, -92.0), Vector3(64.0, 0.0, -92.0)
+    ]
+    var landmark_heights := [112.0, 138.0, 154.0, 126.0, 96.0, 118.0, 132.0, 108.0]
+    for i in range(landmarks.size()):
+        var tower := Node3D.new()
+        tower.position = landmarks[i]
+        add_child(tower)
+        var w := 17.0 if i < 4 else 19.0
+        var d := 16.0 if i < 4 else 18.0
+        var h: float = landmark_heights[i]
+        var tint := Color(0.18, 0.29, 0.36) if i % 2 == 0 else Color(0.28, 0.34, 0.39)
+        _box(tower, Vector3(0, h * 0.5, 0), Vector3(w, h, d), tint, 0.28)
+        _box(tower, Vector3(0, h + 1.0, 0), Vector3(w * 0.68, 2.0, d * 0.68), Color(0.12, 0.20, 0.26), 0.3)
+        _box(tower, Vector3(0, h * 0.54, d * 0.501), Vector3(w * 0.78, h * 0.78, 0.10), Color(0.045, 0.19, 0.27), 0.16)
+        _add_tower_windows(tower, w, h, d)
+
     _build_street_lights()
 
 func _build_waterfront() -> void:
@@ -358,7 +381,9 @@ func _build_car() -> void:
     camera.rotation_degrees = Vector3(-19, 0, 0)
     camera.current = true
     camera.fov = 76.0
+    camera.far = 1200.0
     car.add_child(camera)
+    camera.look_at(Vector3(0.0, 8.0, -55.0), Vector3.UP)
 
 func _build_traffic() -> void:
     var colors := [Color(0.12, 0.35, 0.72), Color(0.78, 0.78, 0.72), Color(0.12, 0.48, 0.32), Color(0.72, 0.48, 0.12), Color(0.28, 0.28, 0.32)]
