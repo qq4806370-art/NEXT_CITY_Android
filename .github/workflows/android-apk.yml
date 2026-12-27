@@ -66,10 +66,15 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --import
 
-      - name: Export debug APK
+      - name: Export debug APK and reject script errors
         run: |
           mkdir -p build
-          godot --headless --verbose --path . --export-debug "Android" build/NEXT_CITY-Android-debug.apk
+          set -o pipefail
+          godot --headless --verbose --path . --export-debug "Android" build/NEXT_CITY-Android-debug.apk 2>&1 | tee build/export.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" build/export.log; then
+            echo "Godot script validation failed; refusing to publish APK."
+            exit 1
+          fi
 
       - name: Verify APK
         run: |
