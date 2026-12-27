@@ -51,6 +51,7 @@ func _ready() -> void:
     _setup_world()
     _build_city()
     _build_waterfront()
+    _build_city_props()
     _build_checkpoints()
     _build_traffic_lights()
     _build_car()
@@ -266,6 +267,89 @@ func _build_waterfront() -> void:
     for x in [-28.0, -14.0, 14.0, 28.0]:
         _box(self, Vector3(x, 0.2, -290), Vector3(3.0, 0.5, 22.0), Color(0.34, 0.27, 0.19), 0.9)
         _emissive_box(self, Vector3(x, 1.5, -280), Vector3(0.18, 2.6, 0.18), Color(0.95, 0.68, 0.32))
+
+func _build_city_props() -> void:
+    # Street-level furniture and planted public spaces make the downtown blocks
+    # feel inhabited instead of leaving the sidewalks as empty strips.
+    var tree_positions := [
+        Vector3(-10.2, 0.0, -144.0), Vector3(10.2, 0.0, -144.0),
+        Vector3(-10.2, 0.0, -72.0), Vector3(10.2, 0.0, -72.0),
+        Vector3(-10.2, 0.0, 72.0), Vector3(10.2, 0.0, 72.0),
+        Vector3(-10.2, 0.0, 144.0), Vector3(10.2, 0.0, 144.0),
+        Vector3(-42.0, 0.0, -18.0), Vector3(42.0, 0.0, -18.0),
+        Vector3(-42.0, 0.0, 18.0), Vector3(42.0, 0.0, 18.0)
+    ]
+    for i in range(tree_positions.size()):
+        var tree := Node3D.new()
+        tree.position = tree_positions[i]
+        add_child(tree)
+        _cylinder_part(tree, Vector3(0, 1.55, 0), 0.22, 3.1, Color(0.27, 0.18, 0.12))
+        var crown := MeshInstance3D.new()
+        var crown_mesh := SphereMesh.new()
+        crown_mesh.radius = 1.55 if i % 3 == 0 else 1.28
+        crown_mesh.height = crown_mesh.radius * 1.8
+        crown_mesh.radial_segments = 12
+        crown_mesh.rings = 6
+        crown.mesh = crown_mesh
+        var foliage := StandardMaterial3D.new()
+        foliage.albedo_color = [Color(0.10, 0.28, 0.17), Color(0.14, 0.34, 0.19), Color(0.19, 0.36, 0.20)][i % 3]
+        foliage.roughness = 0.92
+        crown.material_override = foliage
+        crown.position = Vector3(0, 3.55, 0)
+        tree.add_child(crown)
+        _box(tree, Vector3(0, 0.18, 0), Vector3(2.5, 0.36, 2.5), Color(0.34, 0.36, 0.33), 0.82)
+
+    # Public seating on the waterfront promenade and selected sidewalks.
+    for seat_position in [Vector3(-6.0, 0.0, -278.0), Vector3(6.0, 0.0, -278.0), Vector3(-11.0, 0.0, 54.0), Vector3(11.0, 0.0, 126.0)]:
+        var bench := Node3D.new()
+        bench.position = seat_position
+        add_child(bench)
+        _box(bench, Vector3(0, 0.62, 0), Vector3(2.4, 0.16, 0.62), Color(0.40, 0.25, 0.13), 0.72)
+        _box(bench, Vector3(0, 1.02, 0.24), Vector3(2.4, 0.72, 0.14), Color(0.36, 0.22, 0.12), 0.74)
+        for x in [-0.86, 0.86]:
+            _box(bench, Vector3(x, 0.32, 0), Vector3(0.12, 0.62, 0.48), Color(0.18, 0.21, 0.23), 0.42)
+
+    # A glazed bus shelter with a canopy, route panel and seating.
+    var shelter := Node3D.new()
+    shelter.position = Vector3(11.0, 0.0, 30.0)
+    add_child(shelter)
+    for x in [-2.1, 2.1]:
+        _box(shelter, Vector3(x, 1.55, 0), Vector3(0.12, 3.1, 0.12), Color(0.28, 0.34, 0.38), 0.32)
+    _box(shelter, Vector3(0, 3.15, 0), Vector3(4.5, 0.18, 1.65), Color(0.12, 0.20, 0.25), 0.3)
+    for x in [-1.0, 1.0]:
+        var glass_panel := _box(shelter, Vector3(x, 1.72, -0.72), Vector3(1.8, 2.65, 0.045), Color(0.22, 0.42, 0.50, 0.38), 0.16)
+        var glass_material := StandardMaterial3D.new()
+        glass_material.albedo_color = Color(0.30, 0.54, 0.62, 0.34)
+        glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        glass_material.roughness = 0.12
+        glass_panel.material_override = glass_material
+    _box(shelter, Vector3(0, 0.72, 0.35), Vector3(2.8, 0.16, 0.55), Color(0.22, 0.25, 0.27), 0.42)
+    _box(shelter, Vector3(2.28, 2.15, -0.78), Vector3(0.52, 1.05, 0.12), Color(0.04, 0.30, 0.48), 0.28)
+    _emissive_box(shelter, Vector3(0, 3.28, 0), Vector3(3.4, 0.045, 0.06), Color(0.28, 0.62, 0.82))
+
+    # Stone planters and protective bollards around the central pedestrian plaza.
+    for x in [-18.0, 18.0]:
+        var planter := Node3D.new()
+        planter.position = Vector3(x, 0.0, 0.0)
+        add_child(planter)
+        _box(planter, Vector3(0, 0.48, 0), Vector3(4.0, 0.96, 2.2), Color(0.34, 0.38, 0.39), 0.78)
+        _box(planter, Vector3(0, 1.02, 0), Vector3(3.55, 0.18, 1.78), Color(0.12, 0.24, 0.15), 0.96)
+        for offset in [-0.9, 0.0, 0.9]:
+            var shrub := MeshInstance3D.new()
+            var shrub_mesh := SphereMesh.new()
+            shrub_mesh.radius = 0.55
+            shrub_mesh.height = 0.72
+            shrub.mesh = shrub_mesh
+            var shrub_mat := StandardMaterial3D.new()
+            shrub_mat.albedo_color = Color(0.12, 0.32, 0.17)
+            shrub_mat.roughness = 0.95
+            shrub.material_override = shrub_mat
+            shrub.position = Vector3(offset, 1.52, 0)
+            planter.add_child(shrub)
+
+    for z in [-18.0, -12.0, 12.0, 18.0]:
+        for x in [-9.2, 9.2]:
+            _cylinder_part(self, Vector3(x, 0.55, z), 0.14, 1.1, Color(0.62, 0.67, 0.68))
 
 func _add_tower_windows(parent: Node3D, width: float, height: float, depth: float) -> void:
     # Instanced PBR window geometry: many visible panes with a small draw-call footprint.
