@@ -31,11 +31,9 @@ Build a genuine, installable content edition with approximately 2 GB of useful g
 - Do not reduce the PC visual target to match Android.
 - No placeholder files, duplicated assets, or random data to inflate size.
 
-## Current baseline
-The current Android prototype is procedural geometry and is only about 27 MB as an APK. It does **not** yet contain the planned 2 GB art/audio library. The table above is a production target, not a claim that these assets already exist.
+## Current baseline\nThe Android prototype now builds a debug APK above the separate 1,000,000,000-byte release gate. That APK size is not evidence that the planned 2 GB installed content library exists. The eight packs in the table remain production targets until real source assets are authored/licensed, packaged, published, downloaded, installed and exercised in-game. Never count APK size as installed pack progress.
 
-## Milestones
-1. Establish this content-pack contract and asset provenance manifest.
+## Asset pack production tool\nUse `tools/package_content_pack.py` to package a real source directory. Each pack source must include `asset_manifest.json` with a SHA-256 and provenance/license/attribution record for every file. The tool rejects empty files, duplicate payloads, unsafe paths, symlinks and hash mismatches; it reports both compressed archive bytes and the actual uncompressed installed bytes. Example:\n\n```bash\npython tools/package_content_pack.py --source content/source/coastal_core --output build/packs/coastal_core-v1.zip\n```\n\nThis tool creates no assets and does not mark a pack as built by itself.\n\n## Milestones\n1. Establish this content-pack contract and asset provenance manifest.
 2. Build district streaming and a downloadable-pack bootstrap.
 3. Replace blockout towers, vehicles, pedestrians and environment props with real optimized assets.
 4. Add audio, mission/location packs and verify the installed content size.
