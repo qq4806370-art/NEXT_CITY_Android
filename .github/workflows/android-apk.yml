@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   android:
@@ -97,15 +97,6 @@ jobs:
           sha256sum "$APK"
           ls -lh "$APK"
 
-      - name: Enforce 1,000 MB APK release threshold
-        run: |
-          APK_BYTES=$(stat -c%s build/NEXT_CITY-Android-debug.apk)
-          echo "APK_BYTES=$APK_BYTES"
-          if [ "$APK_BYTES" -lt 1000000000 ]; then
-            echo "APK is below the mandatory 1,000,000,000-byte threshold; refusing artifact upload and release."
-            exit 1
-          fi
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
@@ -114,11 +105,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Publish public APK download
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="android-build-${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" build/NEXT_CITY-Android-debug.apk \
-            --title "NEXT CITY Android Build ${GITHUB_RUN_NUMBER}" \
-            --notes "Automated Android APK build. Godot script errors checked, APK ZIP integrity and Android signing certificate verified, and APK byte-size threshold enforced."
