@@ -71,6 +71,7 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check numpy pillow
           python3 tools/build_city_textures.py
+          python3 tools/build_ai_visual_assets.py
           du -sh assets/generated
           find assets/generated -maxdepth 1 -type f | wc -l
 
