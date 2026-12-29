@@ -553,6 +553,14 @@ func _build_signature_landmark() -> void:
     var upper := _box(landmark, Vector3(0, 58.0, 0), Vector3(9.0, 30.0, 10.0), Color(0.10, 0.32, 0.42), 0.18)
     _apply_generated_pbr(upper, "glass", 0.18, 0.32)
 
+    # A generated architectural reference image is used as a dedicated facade
+    # display panel, rather than being left as an unused project illustration.
+    var image_panel := _box(landmark, Vector3(0, 29.0, 6.62), Vector3(7.8, 27.0, 0.06), Color.WHITE, 0.24)
+    var image_material := StandardMaterial3D.new()
+    image_material.albedo_texture = load("res://assets/textures/ai_glass_facade_reference.jpg")
+    image_material.roughness = 0.24
+    image_panel.material_override = image_material
+
     for y in range(8, 84, 4):
         var width := 12.8 if y < 44 else 9.8
         var depth := 13.8 if y < 44 else 10.8
