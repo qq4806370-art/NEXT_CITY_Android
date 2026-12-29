@@ -120,33 +120,92 @@ func _update_service_ui() -> void:
         service_button.disabled = not in_range or not driving_mode
         service_button.text = "加油 / 维修  ·  %d CR" % (int(ceil((100.0 - fuel_level) * 2.0)) + int(ceil((100.0 - vehicle_condition) * 3.0)))
 
+var loading_layer: CanvasLayer
+var loading_label: Label
+var loading_bar: ProgressBar
+
+func _show_loading_screen() -> void:
+    loading_layer = CanvasLayer.new()
+    loading_layer.layer = 100
+    add_child(loading_layer)
+    var backdrop := ColorRect.new()
+    backdrop.color = Color(0.012, 0.025, 0.043, 1.0)
+    backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    loading_layer.add_child(backdrop)
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    backdrop.add_child(center)
+    var panel := VBoxContainer.new()
+    panel.custom_minimum_size = Vector2(280, 90)
+    panel.add_theme_constant_override("separation", 14)
+    center.add_child(panel)
+    loading_label = Label.new()
+    loading_label.text = "NEXT CITY  ·  正在创建城市…"
+    loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    loading_label.add_theme_font_size_override("font_size", 18)
+    loading_label.add_theme_color_override("font_color", Color(0.58, 0.86, 1.0))
+    panel.add_child(loading_label)
+    loading_bar = ProgressBar.new()
+    loading_bar.min_value = 0
+    loading_bar.max_value = 100
+    loading_bar.value = 0
+    loading_bar.custom_minimum_size.y = 12
+    panel.add_child(loading_bar)
+
+func _loading_step(caption: String, percent: float) -> void:
+    if loading_label != null:
+        loading_label.text = "NEXT CITY  ·  " + caption
+    if loading_bar != null:
+        loading_bar.value = percent
+    await get_tree().process_frame
+    await get_tree().process_frame
+
 func _ready() -> void:
+    _show_loading_screen()
+    await _loading_step("读取驾驶档案…", 3)
     _load_quality_profile()
     _load_progress()
+    await _loading_step("初始化天空与光照…", 8)
     _setup_world()
+    await _loading_step("生成城市道路与建筑…", 18)
     _build_city()
+    await _loading_step("生成海岸线与滨水区…", 32)
     _build_waterfront()
+    await _loading_step("布置游艇码头…", 40)
     _build_marina_fleet()
+    await _loading_step("建造客运码头…", 48)
     _build_ferry_terminal()
+    await _loading_step("建造城市轨道交通…", 56)
     _build_metro_corridor()
+    await _loading_step("建造集装箱港区…", 64)
     _build_container_terminal()
+    await _loading_step("布置远洋货轮…", 70)
     _build_harbor_cargo_ship()
+    await _loading_step("完善城市天际线…", 75)
     _build_rooftop_helipad()
     _build_city_props()
+    await _loading_step("布置服务设施与路线…", 82)
     _build_service_stations()
     _build_checkpoints()
     _build_traffic_lights()
+    await _loading_step("准备驾驶车辆与人物…", 89)
     _build_car()
     _build_player_character()
+    await _loading_step("启动城市交通…", 94)
     _build_traffic()
     _build_pedestrians()
     _build_ui()
+    await _loading_step("载入已安装的扩展资源…", 98)
     if ContentPacks.is_pack_installed("coastal_core"):
         _load_coastal_core_assets()
     if ContentPacks.is_pack_installed("waterfront_islands"):
         _load_waterfront_assets()
     if ContentPacks.is_pack_installed("downtown_landmarks"):
         _load_downtown_assets()
+    await _loading_step("准备完成", 100)
+    if loading_layer != null:
+        loading_layer.queue_free()
+        loading_layer = null
 
 func _load_downtown_assets() -> void:
     if downtown_assets_loaded:
