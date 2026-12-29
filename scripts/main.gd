@@ -171,6 +171,8 @@ func _ready() -> void:
     await _build_city()
     await _loading_step("生成海岸线与滨水区…", 32)
     _build_waterfront()
+    await _loading_step("建造海湾观景塔…", 36)
+    _build_signature_landmark()
     await _loading_step("布置游艇码头…", 40)
     _build_marina_fleet()
     await _loading_step("建造客运码头…", 48)
@@ -471,23 +473,33 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, roughness :
     mat.albedo_color = color
     mat.roughness = roughness
     if size.x > 100.0 and size.z > 40.0 and color.b > color.r * 2.0 and color.g > color.r * 2.0:
-        mat.albedo_texture = load("res://assets/generated/water_albedo.png")
+        mat.albedo_texture = load("res://assets/generated/ai_water_surface.svg")
         mat.roughness = 0.24
         mat.metallic = 0.12
     elif roughness >= 0.7 and (size.x > 100.0 or size.z > 100.0) and color.r < 0.2:
-        mat.albedo_texture = load("res://assets/generated/road_albedo.png")
+        mat.albedo_texture = load("res://assets/generated/ai_asphalt.svg")
     elif roughness <= 0.4 and size.y > 10.0:
-        mat.albedo_texture = load("res://assets/generated/glass_albedo.png")
+        mat.albedo_texture = load("res://assets/generated/ai_glass_facade.svg")
     elif roughness >= 0.55 and size.y <= 2.2 and size.x > 8.0 and size.z > 8.0:
-        mat.albedo_texture = load("res://assets/generated/granite_albedo.png")
+        mat.albedo_texture = load("res://assets/generated/ai_granite_paving.svg")
     elif roughness <= 0.25 and size.y <= 2.2:
-        mat.albedo_texture = load("res://assets/generated/alloy_albedo.png")
+        mat.albedo_texture = load("res://assets/generated/ai_brushed_alloy.svg")
         mat.metallic = 0.62
     elif roughness >= 0.55 and size.y > 2.2:
-        mat.albedo_texture = load("res://assets/generated/concrete_albedo.png")
+        mat.albedo_texture = load("res://assets/generated/ai_concrete_panel.svg")
     if mat.albedo_texture != null:
         var texture_path := str(mat.albedo_texture.resource_path)
         var material_key := texture_path.get_file().get_basename().replace("_albedo", "")
+        var ai_material_map := {
+            "ai_water_surface": "water",
+            "ai_asphalt": "road",
+            "ai_glass_facade": "glass",
+            "ai_granite_paving": "granite",
+            "ai_brushed_alloy": "alloy",
+            "ai_concrete_panel": "concrete"
+        }
+        if ai_material_map.has(material_key):
+            material_key = ai_material_map[material_key]
         var normal_path := "res://assets/generated/%s_normal.png" % material_key
         var orm_path := "res://assets/generated/%s_orm.png" % material_key
         if ResourceLoader.exists(normal_path):
@@ -503,7 +515,21 @@ func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, roughness :
 
 func _apply_generated_pbr(item: MeshInstance3D, material_key: String, roughness_value: float, metallic_value: float = 0.0) -> void:
     var mat := StandardMaterial3D.new()
-    mat.albedo_texture = load("res://assets/generated/%s_albedo.png" % material_key)
+    var ai_texture_map := {
+        "glass": "ai_glass_facade.svg",
+        "facade_stone": "ai_concrete_panel.svg",
+        "concrete": "ai_concrete_panel.svg",
+        "road": "ai_asphalt.svg",
+        "asphalt_wet": "ai_asphalt.svg",
+        "water": "ai_water_surface.svg",
+        "granite": "ai_granite_paving.svg",
+        "sidewalk": "ai_granite_paving.svg",
+        "alloy": "ai_brushed_alloy.svg"
+    }
+    if ai_texture_map.has(material_key):
+        mat.albedo_texture = load("res://assets/generated/%s" % ai_texture_map[material_key])
+    else:
+        mat.albedo_texture = load("res://assets/generated/%s_albedo.png" % material_key)
     mat.normal_enabled = true
     mat.normal_texture = load("res://assets/generated/%s_normal.png" % material_key)
     mat.roughness_texture = load("res://assets/generated/%s_orm.png" % material_key)
@@ -511,6 +537,41 @@ func _apply_generated_pbr(item: MeshInstance3D, material_key: String, roughness_
     mat.roughness = roughness_value
     mat.metallic = metallic_value
     item.material_override = mat
+
+func _build_signature_landmark() -> void:
+    # Original modeled waterfront landmark: stepped podium, glazed shaft,
+    # repeated facade fins, sky lobby, crown and illuminated roof beacon.
+    var landmark := Node3D.new()
+    landmark.name = "NEXT_CITY_Bay_Observation_Tower"
+    landmark.position = Vector3(48.0, 0.0, -260.0)
+    add_child(landmark)
+
+    var podium := _box(landmark, Vector3(0, 3.0, 0), Vector3(18.0, 6.0, 20.0), Color(0.30, 0.37, 0.40), 0.48)
+    _apply_generated_pbr(podium, "facade_stone", 0.56, 0.12)
+    var lower := _box(landmark, Vector3(0, 25.0, 0), Vector3(12.0, 38.0, 13.0), Color(0.08, 0.25, 0.34), 0.2)
+    _apply_generated_pbr(lower, "glass", 0.2, 0.28)
+    var upper := _box(landmark, Vector3(0, 58.0, 0), Vector3(9.0, 30.0, 10.0), Color(0.10, 0.32, 0.42), 0.18)
+    _apply_generated_pbr(upper, "glass", 0.18, 0.32)
+
+    for y in range(8, 84, 4):
+        var width := 12.8 if y < 44 else 9.8
+        var depth := 13.8 if y < 44 else 10.8
+        _box(landmark, Vector3(0, float(y), depth * 0.5), Vector3(width, 0.16, 0.18), Color(0.63, 0.76, 0.79), 0.26)
+        _box(landmark, Vector3(0, float(y), -depth * 0.5), Vector3(width, 0.16, 0.18), Color(0.63, 0.76, 0.79), 0.26)
+        _box(landmark, Vector3(width * 0.5, float(y), 0), Vector3(0.18, 0.16, depth), Color(0.63, 0.76, 0.79), 0.26)
+        _box(landmark, Vector3(-width * 0.5, float(y), 0), Vector3(0.18, 0.16, depth), Color(0.63, 0.76, 0.79), 0.26)
+
+    for x in [-5.5, -2.8, 0.0, 2.8, 5.5]:
+        _box(landmark, Vector3(x, 43.0, 6.62), Vector3(0.12, 34.0, 0.12), Color(0.48, 0.67, 0.73), 0.22)
+        _box(landmark, Vector3(x, 43.0, -6.62), Vector3(0.12, 34.0, 0.12), Color(0.48, 0.67, 0.73), 0.22)
+
+    var sky_lobby := _box(landmark, Vector3(0, 76.0, 0), Vector3(14.0, 3.0, 14.0), Color(0.10, 0.22, 0.29), 0.2)
+    _apply_generated_pbr(sky_lobby, "glass", 0.18, 0.32)
+    _box(landmark, Vector3(0, 78.0, 0), Vector3(17.0, 0.7, 17.0), Color(0.67, 0.76, 0.78), 0.32)
+    _box(landmark, Vector3(0, 81.0, 0), Vector3(12.0, 5.0, 12.0), Color(0.12, 0.20, 0.25), 0.34)
+    _cylinder_part(landmark, Vector3(0, 86.0, 0), 0.22, 9.0, Color(0.60, 0.70, 0.73))
+    _emissive_box(landmark, Vector3(0, 90.8, 0), Vector3(0.75, 0.5, 0.75), Color(0.25, 0.78, 1.0))
+    _emissive_box(landmark, Vector3(0, 4.0, 10.2), Vector3(8.0, 0.16, 0.08), Color(0.18, 0.72, 0.94))
 
 func _build_city() -> void:
     _box(self, Vector3(0, -0.6, 0), Vector3(520, 1, 520), Color(0.16, 0.19, 0.20))
@@ -558,7 +619,7 @@ func _build_city() -> void:
                 var tower_body := _box(building, Vector3(0, h * 0.5, 0), Vector3(w, h, d), base, 0.34)
                 if (gx + gz + i) % 2 == 0:
                     var facade_material := StandardMaterial3D.new()
-                    facade_material.albedo_texture = load("res://assets/generated/glass_albedo.png")
+                    facade_material.albedo_texture = load("res://assets/generated/ai_glass_facade.svg")
                     facade_material.roughness = 0.32
                     facade_material.metallic = 0.18
                     tower_body.material_override = facade_material
