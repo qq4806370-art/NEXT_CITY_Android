@@ -168,7 +168,7 @@ func _ready() -> void:
     await _loading_step("初始化天空与光照…", 8)
     _setup_world()
     await _loading_step("生成城市道路与建筑…", 18)
-    _build_city()
+    await _build_city()
     await _loading_step("生成海岸线与滨水区…", 32)
     _build_waterfront()
     await _loading_step("布置游艇码头…", 40)
@@ -537,6 +537,8 @@ func _build_city() -> void:
     rng.seed = 20261227
     for gx in range(-radius, radius):
         for gz in range(-radius, radius):
+            if gz % 2 == 0:
+                await get_tree().process_frame
             if abs(gx) <= 1 and abs(gz) <= 1:
                 continue
             var cx := (float(gx) + 0.5) * BLOCK
