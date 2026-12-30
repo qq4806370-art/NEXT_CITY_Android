@@ -323,17 +323,15 @@ func _load_quality_profile() -> void:
         building_variants = 1
         traffic_count = 2
         pedestrian_count = 3
-    elif quality_profile == "high":
+    else:
+        # Desktop browsers and PC builds target high-quality rendering at up to 240 FPS.
+        Engine.max_fps = 240
+        Engine.physics_ticks_per_second = 120
+        quality_profile = "high"
         radius = 5
         building_variants = 2
         traffic_count = 6
         pedestrian_count = 10
-    else:
-        quality_profile = "standard"
-        radius = 4
-        building_variants = 2
-        traffic_count = 3
-        pedestrian_count = 5
 
 func _load_progress() -> void:
     var config := ConfigFile.new()
