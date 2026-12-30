@@ -1145,7 +1145,19 @@ func _build_ui() -> void:
     objective_label.add_theme_font_size_override("font_size", 12)
     objective_label.add_theme_color_override("font_color", Color(0.45, 0.88, 1.0))
     layer.add_child(objective_label)
-    fps_label = Label.new()\n    fps_label.anchor_left = 1.0\n    fps_label.anchor_right = 1.0\n    fps_label.offset_left = -180\n    fps_label.offset_right = -18\n    fps_label.offset_top = 18\n    fps_label.offset_bottom = 42\n    fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT\n    fps_label.add_theme_font_size_override("font_size", 12)\n    fps_label.add_theme_color_override("font_color", Color(0.50, 0.82, 0.90))\n    fps_label.text = "FPS -- / CAP 240"\n    layer.add_child(fps_label)\n    economy_label = Label.new()
+    fps_label = Label.new()
+    fps_label.anchor_left = 1.0
+    fps_label.anchor_right = 1.0
+    fps_label.offset_left = -180
+    fps_label.offset_right = -18
+    fps_label.offset_top = 18
+    fps_label.offset_bottom = 42
+    fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    fps_label.add_theme_font_size_override("font_size", 12)
+    fps_label.add_theme_color_override("font_color", Color(0.50, 0.82, 0.90))
+    fps_label.text = "FPS -- / CAP 240"
+    layer.add_child(fps_label)
+    economy_label = Label.new()
     economy_label.position = Vector2(18, 174)
     economy_label.add_theme_font_size_override("font_size", 10)
     economy_label.add_theme_color_override("font_color", Color(0.72, 0.84, 0.88))
