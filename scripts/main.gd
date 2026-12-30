@@ -649,6 +649,8 @@ func _build_city() -> void:
                 var rooftop_plant := _box(building, Vector3(0, h + 1.15, 0), Vector3(w * 0.42, 1.6, d * 0.42), Color(0.12, 0.16, 0.19), 0.58)
                 _apply_generated_pbr(rooftop_plant, "roof_membrane", 0.74)
                 _box(building, Vector3(0, h + 2.05, 0), Vector3(w * 0.52, 0.16, d * 0.52), Color(0.34, 0.42, 0.47), 0.32)
+                # Yield after each building so browsers can render the loading UI and service input.
+                await get_tree().process_frame
 
     # Make the downtown skyline unmistakably visible from the spawn road.
     # The inner blocks are intentionally left open for the boulevard, so add
