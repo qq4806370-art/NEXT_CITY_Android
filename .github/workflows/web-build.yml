@@ -37,7 +37,9 @@ jobs:
           unzip -q /tmp/templates.tpz -d /tmp/godot-templates
           cp -R /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
 
-      - name: Build city textures
+      - name: Build web-optimized city textures
+        env:
+          NEXT_CITY_TEXTURE_SIZE: 2048
         run: |
           python3 -m pip install --disable-pip-version-check numpy pillow
           python3 tools/build_city_textures.py
