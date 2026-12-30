@@ -1161,7 +1161,7 @@ func _build_ui() -> void:
     economy_label.position = Vector2(18, 174)
     economy_label.add_theme_font_size_override("font_size", 10)
     economy_label.add_theme_color_override("font_color", Color(0.72, 0.84, 0.88))
-    economy_label.text = "FUEL 100%   CONDITION 100%\\nCAREER 0 ROUTES   BEST --:--"
+    economy_label.text = "FUEL 100%   CONDITION 100%\nCAREER 0 ROUTES   BEST --:--"
     layer.add_child(economy_label)
 
     service_hint = Label.new()
