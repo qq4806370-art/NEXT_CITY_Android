@@ -59,7 +59,9 @@ var autosave_timer := 0.0
 var last_checkpoint_distance := 0.0
 var turn_signal_mode := 0
 var turn_signal_lamps: Array[MeshInstance3D] = []
-var brake_lamps: Array[MeshInstance3D] = []\nvar fps_label: Label\nvar fps_refresh_timer := 0.0
+var brake_lamps: Array[MeshInstance3D] = []
+var fps_label: Label
+var fps_refresh_timer := 0.0
 
 func _build_service_stations() -> void:
     service_stations = [Vector3(-84.0, 0.0, 0.0), Vector3(84.0, 0.0, 84.0), Vector3(126.0, 0.0, -168.0)]
