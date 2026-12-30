@@ -20,6 +20,9 @@ func _load_settings() -> void:
         selected_quality = str(config.get_value("graphics", "download_profile", "high"))
     if selected_quality not in ["standard", "high"]:
         selected_quality = "high"
+    if OS.has_feature("android"):
+        selected_quality = "standard"
+        fps_cap = 30
 
 func _save_settings() -> void:
     var config := ConfigFile.new()
@@ -116,7 +119,7 @@ func _build_menu() -> void:
     add_child(controls)
 
     var edition := Label.new()
-    edition.text = "PC WEB EDITION   •   240 FPS TARGET"
+    edition.text = "ANDROID EDITION   •   30 FPS TARGET" if OS.has_feature("android") else "WEB / DESKTOP EDITION   •   240 FPS TARGET"
     edition.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     edition.add_theme_font_size_override("font_size", 12)
     edition.add_theme_color_override("font_color", Color(0.48, 0.76, 0.84))
