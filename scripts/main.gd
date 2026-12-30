@@ -323,15 +323,21 @@ func _load_quality_profile() -> void:
         building_variants = 1
         traffic_count = 2
         pedestrian_count = 3
-    else:
-        # Desktop browsers and PC builds target high-quality rendering at up to 240 FPS.
+    elif quality_profile == "high":
         Engine.max_fps = 240
         Engine.physics_ticks_per_second = 120
-        quality_profile = "high"
         radius = 5
         building_variants = 2
         traffic_count = 6
         pedestrian_count = 10
+    else:
+        Engine.max_fps = 240
+        Engine.physics_ticks_per_second = 120
+        quality_profile = "standard"
+        radius = 4
+        building_variants = 2
+        traffic_count = 3
+        pedestrian_count = 5
 
 func _load_progress() -> void:
     var config := ConfigFile.new()
@@ -1142,7 +1148,6 @@ func _build_ui() -> void:
     economy_label.text = "FUEL 100%   CONDITION 100%\\nCAREER 0 ROUTES   BEST --:--"
     layer.add_child(economy_label)
 
-    _build_content_catalog(layer)
     service_hint = Label.new()
     service_hint.position = Vector2(18, 152)
     service_hint.add_theme_font_size_override("font_size", 11)
