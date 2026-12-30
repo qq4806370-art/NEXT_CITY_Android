@@ -3,12 +3,17 @@
 All maps are original procedural surface assets, not padding or duplicated files.
 """
 from pathlib import Path
+import os
 import math
 import numpy as np
 from PIL import Image, ImageFilter
 
 OUT = Path("assets/generated")
-SIZE = 4096
+# Web builds use 2K source maps to bound download and GPU memory.
+# Desktop/native builds retain full 4K source quality.
+SIZE = int(os.environ.get("NEXT_CITY_TEXTURE_SIZE", "4096"))
+if SIZE not in (1024, 2048, 4096):
+    raise ValueError("NEXT_CITY_TEXTURE_SIZE must be 1024, 2048 or 4096")
 OUT.mkdir(parents=True, exist_ok=True)
 Y, X = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32)
 materials = {
