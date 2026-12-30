@@ -1,163 +1,162 @@
 extends Control
 
-const STANDARD_PACKS := ["coastal_core", "vehicles", "audio", "missions_locations"]
-const HIGH_PACKS := ["coastal_core", "downtown_landmarks", "waterfront_islands", "vehicles", "people_animation", "audio", "missions_locations", "high_resolution_textures"]
-
-var selected_quality := "standard"
-var status_label: Label
-var standard_button: Button
-var high_button: Button
+var selected_quality := "high"
+var settings_label: Label
+var fps_cap := 240
 
 func _ready() -> void:
-    _load_quality()
-    _build_screen()
-    _refresh_quality_buttons()
+    _load_settings()
+    set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _build_menu()
+    queue_redraw()
 
-func _load_quality() -> void:
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_RESIZED:
+        queue_redraw()
+
+func _load_settings() -> void:
     var config := ConfigFile.new()
     if config.load("user://settings.cfg") == OK:
-        selected_quality = str(config.get_value("graphics", "download_profile", "standard"))
+        selected_quality = str(config.get_value("graphics", "download_profile", "high"))
     if selected_quality not in ["standard", "high"]:
-        selected_quality = "standard"
+        selected_quality = "high"
 
-func _save_quality() -> void:
+func _save_settings() -> void:
     var config := ConfigFile.new()
     config.set_value("graphics", "download_profile", selected_quality)
     config.save("user://settings.cfg")
 
-func _build_screen() -> void:
-    var background := ColorRect.new()
-    background.color = Color(0.012, 0.025, 0.043)
-    background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(background)
+func _draw() -> void:
+    var size := get_rect().size
+    draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.025, 0.043))
+    draw_rect(Rect2(Vector2(0, size.y * 0.42), Vector2(size.x, size.y * 0.58)), Color(0.035, 0.075, 0.105))
+    # Cinematic coastal skyline silhouette, drawn as part of the menu rather than a resource picker.
+    var horizon := size.y * 0.72
+    draw_rect(Rect2(Vector2(0, horizon), Vector2(size.x, size.y - horizon)), Color(0.018, 0.035, 0.048))
+    var widths := [54, 78, 46, 92, 62, 110, 58, 84, 48, 100, 64, 72, 52, 88, 60, 96, 44, 82]
+    var heights := [190, 270, 150, 330, 225, 390, 185, 295, 170, 355, 215, 260, 145, 315, 205, 365, 155, 285]
+    var x := size.x * 0.30
+    var index := 0
+    while x < size.x + 20:
+        var w: float = widths[index % widths.size()]
+        var h: float = float(heights[index % heights.size()]) * size.y / 900.0
+        var building := Rect2(Vector2(x, horizon - h), Vector2(w, h))
+        draw_rect(building, Color(0.025, 0.055, 0.073, 0.96))
+        draw_rect(Rect2(Vector2(x + 4, horizon - h + 8), Vector2(2, h - 12)), Color(0.10, 0.32, 0.40, 0.30))
+        for floor in range(3, int(h / 22.0)):
+            for pane in range(2, int(w / 13.0)):
+                if (floor * 7 + pane * 3 + index) % 4 == 0:
+                    draw_rect(Rect2(Vector2(x + pane * 12.0, horizon - h + floor * 18.0), Vector2(4, 7)), Color(0.28, 0.62, 0.70, 0.52))
+        x += w + 8
+        index += 1
+    draw_rect(Rect2(Vector2(0, horizon + 5), Vector2(size.x, 3)), Color(0.10, 0.42, 0.52, 0.62))
+    # Bay reflections and subtle road markings.
+    for i in range(18):
+        var rx := fposmod(float(i * 173), maxf(size.x, 1.0))
+        draw_line(Vector2(rx, horizon + 24), Vector2(rx + 45, size.y), Color(0.08, 0.25, 0.31, 0.30), 2.0)
+    draw_rect(Rect2(Vector2(0, size.y - 5), Vector2(size.x, 5)), Color(0.10, 0.62, 0.78))
 
-    var glow := ColorRect.new()
-    glow.color = Color(0.025, 0.12, 0.18, 0.55)
-    glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    glow.position = Vector2(0, 0)
-    glow.anchor_right = 1.0
-    glow.offset_bottom = 250
-    background.add_child(glow)
+func _build_menu() -> void:
+    var shade := ColorRect.new()
+    shade.color = Color(0.008, 0.018, 0.030, 0.50)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    add_child(shade)
 
-    var center := CenterContainer.new()
-    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    add_child(center)
+    var left := VBoxContainer.new()
+    left.position = Vector2(54, 0)
+    left.anchor_top = 0.17
+    left.anchor_bottom = 0.88
+    left.custom_minimum_size = Vector2(430, 0)
+    left.add_theme_constant_override("separation", 13)
+    add_child(left)
 
-    var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(330, 0)
-    panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.025, 0.055, 0.078, 0.97)
-    style.set_corner_radius_all(18)
-    style.set_content_margin_all(20)
-    panel.add_theme_stylebox_override("panel", style)
-    center.add_child(panel)
+    var eyebrow := Label.new()
+    eyebrow.text = "A LIVING COASTAL METROPOLIS"
+    eyebrow.add_theme_font_size_override("font_size", 13)
+    eyebrow.add_theme_color_override("font_color", Color(0.30, 0.76, 0.88))
+    left.add_child(eyebrow)
 
-    var layout := VBoxContainer.new()
-    layout.add_theme_constant_override("separation", 10)
-    layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    panel.add_child(layout)
-
-    var brand := Label.new()
-    brand.text = "N E X T   C I T Y"
-    brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    brand.add_theme_font_size_override("font_size", 25)
-    brand.add_theme_color_override("font_color", Color(0.55, 0.86, 1.0))
-    layout.add_child(brand)
+    var title := Label.new()
+    title.text = "NEXT\nCITY"
+    title.add_theme_font_size_override("font_size", 72)
+    title.add_theme_color_override("font_color", Color(0.93, 0.97, 0.98))
+    title.add_theme_constant_override("line_spacing", -12)
+    left.add_child(title)
 
     var subtitle := Label.new()
-    subtitle.text = "COASTAL METROPOLIS  /  ANDROID"
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.add_theme_font_size_override("font_size", 10)
-    subtitle.add_theme_color_override("font_color", Color(0.58, 0.69, 0.76))
-    layout.add_child(subtitle)
+    subtitle.text = "THE CITY IS YOURS."
+    subtitle.add_theme_font_size_override("font_size", 17)
+    subtitle.add_theme_color_override("font_color", Color(0.52, 0.78, 0.86))
+    left.add_child(subtitle)
 
-    var spacer := Control.new()
-    spacer.custom_minimum_size.y = 8
-    layout.add_child(spacer)
+    var gap := Control.new()
+    gap.custom_minimum_size.y = 20
+    left.add_child(gap)
 
-    var quality_title := Label.new()
-    quality_title.text = "选择画质资源方案"
-    quality_title.add_theme_font_size_override("font_size", 17)
-    layout.add_child(quality_title)
+    _add_menu_button(left, "开始游戏", _start_game, true)
+    _add_menu_button(left, "继续游戏", _start_game, false)
+    _add_menu_button(left, "设置  /  GRAPHICS", _toggle_quality, false)
+    settings_label = Label.new()
+    settings_label.add_theme_font_size_override("font_size", 11)
+    settings_label.add_theme_color_override("font_color", Color(0.68, 0.79, 0.83))
+    left.add_child(settings_label)
+    _refresh_settings_label()
 
-    standard_button = Button.new()
-    standard_button.text = "性能优先  ·  Snapdragon 662 推荐"
-    standard_button.custom_minimum_size.y = 48
-    standard_button.pressed.connect(func():
-        selected_quality = "standard"
-        _save_quality()
-        _refresh_quality_buttons()
-    )
-    layout.add_child(standard_button)
+    if OS.get_name() != "Web":
+        _add_menu_button(left, "退出游戏", func(): get_tree().quit(), false)
 
-    high_button = Button.new()
-    high_button.text = "高清画质资源  ·  更多细节"
-    high_button.custom_minimum_size.y = 48
-    high_button.pressed.connect(func():
-        selected_quality = "high"
-        _save_quality()
-        _refresh_quality_buttons()
-    )
-    layout.add_child(high_button)
+    var controls := Label.new()
+    controls.text = "WASD  DRIVE     SPACE / S  BRAKE\nZ / C  SIGNALS     R  RESET VEHICLE"
+    controls.add_theme_font_size_override("font_size", 10)
+    controls.add_theme_color_override("font_color", Color(0.57, 0.69, 0.75))
+    controls.position = Vector2(54, -64)
+    controls.anchor_top = 1.0
+    controls.anchor_bottom = 1.0
+    add_child(controls)
 
-    var info := Label.new()
-    info.text = "Snapdragon 662：性能优先配置，目标稳定 30 FPS；关闭高成本特效并减少远景建筑、车辆和行人。当前城市仍为试玩场景。"
-    info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    info.add_theme_font_size_override("font_size", 11)
-    info.add_theme_color_override("font_color", Color(0.69, 0.78, 0.83))
-    layout.add_child(info)
+    var edition := Label.new()
+    edition.text = "PC WEB EDITION   •   240 FPS TARGET"
+    edition.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    edition.add_theme_font_size_override("font_size", 12)
+    edition.add_theme_color_override("font_color", Color(0.48, 0.76, 0.84))
+    edition.anchor_left = 1.0
+    edition.anchor_right = 1.0
+    edition.offset_left = -360
+    edition.offset_right = -42
+    edition.offset_top = 34
+    edition.offset_bottom = 60
+    add_child(edition)
 
-    var download := Button.new()
-    download.text = "下载已发布的城市资源包"
-    download.custom_minimum_size.y = 48
-    download.add_theme_font_size_override("font_size", 15)
-    download.pressed.connect(_download_selected)
-    layout.add_child(download)
+func _add_menu_button(parent: VBoxContainer, caption: String, action: Callable, primary: bool) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.custom_minimum_size = Vector2(360, 54 if primary else 48)
+    button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+    button.add_theme_font_size_override("font_size", 19 if primary else 16)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color(0.025, 0.13, 0.18, 0.94) if primary else Color(0.018, 0.045, 0.062, 0.78)
+    normal.border_width_left = 4
+    normal.border_color = Color(0.12, 0.72, 0.86) if primary else Color(0.18, 0.34, 0.41)
+    normal.set_content_margin_all(14)
+    normal.set_corner_radius_all(3)
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color(0.06, 0.25, 0.32, 0.98)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", hover)
+    button.add_theme_color_override("font_color", Color(0.92, 0.97, 0.98))
+    button.pressed.connect(action)
+    parent.add_child(button)
 
-    var start := Button.new()
-    start.text = "进入 NEXT CITY"
-    start.custom_minimum_size.y = 52
-    start.add_theme_font_size_override("font_size", 17)
-    start.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
-    start.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main.tscn"))
-    layout.add_child(start)
+func _refresh_settings_label() -> void:
+    if settings_label != null:
+        settings_label.text = "画质：%s    帧率上限：%d FPS" % ["极高" if selected_quality == "high" else "标准", fps_cap]
 
-    status_label = Label.new()
-    status_label.text = "可直接进入城市试玩；已发布资源包可在此下载。"
-    status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    status_label.add_theme_font_size_override("font_size", 10)
-    status_label.add_theme_color_override("font_color", Color(0.65, 0.78, 0.84))
-    layout.add_child(status_label)
+func _toggle_quality() -> void:
+    selected_quality = "standard" if selected_quality == "high" else "high"
+    _save_settings()
+    _refresh_settings_label()
 
-    var footer := Label.new()
-    footer.text = "NEXT CITY  •  BUILD YOUR OWN CITY EXPERIENCE"
-    footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    footer.add_theme_font_size_override("font_size", 9)
-    footer.add_theme_color_override("font_color", Color(0.37, 0.52, 0.60))
-    layout.add_child(footer)
-
-    ContentPacks.pack_status_changed.connect(_on_pack_status_changed)
-
-func _refresh_quality_buttons() -> void:
-    if standard_button == null or high_button == null:
-        return
-    standard_button.text = ("✓  " if selected_quality == "standard" else "") + "性能优先  ·  Snapdragon 662 推荐"
-    high_button.text = ("✓  " if selected_quality == "high" else "") + "高清画质资源  ·  更多细节"
-
-func _download_selected() -> void:
-    var available := 0
-    status_label.text = "正在检查已发布资源包…"
-    for entry in ContentPacks.get_pack_catalog():
-        var pack_id := str(entry.get("id", ""))
-        if str(entry.get("status", "")) == "published" and not str(entry.get("url", "")).is_empty():
-            available += 1
-            ContentPacks.download_pack(pack_id)
-    if available == 0:
-        status_label.text = "目前没有可下载的已发布资源包；可先进入城市试玩。"
-
-func _on_pack_status_changed(pack_id: String, state: String, detail: String) -> void:
-    if status_label != null:
-        status_label.text = "%s  ·  %s  ·  %s" % [pack_id, state.to_upper(), detail]
+func _start_game() -> void:
+    get_tree().change_scene_to_file("res://scenes/main.tscn")
