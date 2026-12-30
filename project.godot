@@ -5,9 +5,9 @@ config/name="NEXT CITY"
 config/icon="res://assets/next_city_icon.svg"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
-config/description="A procedural modern coastal city driving prototype with selectable downloadable content profiles."
+config/description="A cinematic coastal metropolis driving experience."
 
-[display]
+[application]\nrun/max_fps=240\n\n[physics]\ncommon/physics_ticks_per_second=120\ncommon/max_physics_steps_per_frame=8\ncommon/physics_interpolation=true\n\n[display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
