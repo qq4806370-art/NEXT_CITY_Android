@@ -138,7 +138,7 @@ for name, (base, rough, pattern) in materials.items():
         base[2] + height * 0.84
     ], axis=-1)
     rgb = np.clip(rgb, 0, 255).astype(np.uint8)
-    Image.fromarray(rgb, "RGB").save(OUT / f"{name}_albedo.png", compress_level=1)
+    Image.fromarray(rgb, "RGB").save(OUT / f"{name}_albedo.png", compress_level=9)
 
     # Derive a tangent-space normal map from the height field.
     gy, gx = np.gradient(height)
@@ -148,14 +148,14 @@ for name, (base, rough, pattern) in materials.items():
     normal = np.stack([(nx / length + 1) * 127.5,
                        (ny / length + 1) * 127.5,
                        (nz / length + 1) * 127.5], axis=-1)
-    Image.fromarray(np.clip(normal, 0, 255).astype(np.uint8), "RGB").save(OUT / f"{name}_normal.png", compress_level=1)
+    Image.fromarray(np.clip(normal, 0, 255).astype(np.uint8), "RGB").save(OUT / f"{name}_normal.png", compress_level=9)
 
     # ORM: occlusion, roughness, metallic. Each material has distinct physical response.
     occlusion = np.clip(220 + broad * 4 + medium * 3, 0, 255)
     roughness_map = np.clip(rough * 255 + medium * 2.5, 0, 255)
     metallic = 150 if name in ("glass", "alloy") else (30 if name == "water" else 0)
     orm = np.stack([occlusion, roughness_map, np.full_like(occlusion, metallic)], axis=-1)
-    Image.fromarray(orm.astype(np.uint8), "RGB").save(OUT / f"{name}_orm.png", compress_level=1)
-    print(f"Completed {name}: 3 distinct 4096x4096 PBR maps", flush=True)
+    Image.fromarray(orm.astype(np.uint8), "RGB").save(OUT / f"{name}_orm.png", compress_level=9)
+    print(f"Completed {name}: 3 distinct {SIZE}x{SIZE} PBR maps", flush=True)
 
-print(f"Generated {len(materials) * 3} unique 4K PBR maps in {OUT}")
+print(f"Generated {len(materials) * 3} unique {SIZE}x{SIZE} PBR maps in {OUT}")
