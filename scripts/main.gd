@@ -1312,6 +1312,10 @@ func _inside_building_lot(world_position: Vector3) -> bool:
 
 func _process(delta: float) -> void:
     elapsed += delta
+    fps_refresh_timer += delta
+    if fps_refresh_timer >= 0.25 and fps_label != null:
+        fps_refresh_timer = 0.0
+        fps_label.text = "FPS %d  /  CAP 240" % Engine.get_frames_per_second()
     _update_day_night(delta)
     _update_vehicle_headlights()
     _update_vehicle_signals()
