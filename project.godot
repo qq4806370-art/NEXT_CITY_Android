@@ -7,7 +7,15 @@ run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/description="A cinematic coastal metropolis driving experience."
 
-[application]\nrun/max_fps=240\n\n[physics]\ncommon/physics_ticks_per_second=120\ncommon/max_physics_steps_per_frame=8\ncommon/physics_interpolation=true\n\n[display]
+[application]
+run/max_fps=240
+
+[physics]
+common/physics_ticks_per_second=120
+common/max_physics_steps_per_frame=8
+common/physics_interpolation=true
+
+[display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
