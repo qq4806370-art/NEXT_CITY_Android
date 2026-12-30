@@ -7,7 +7,6 @@ run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
 config/description="A cinematic coastal metropolis driving experience."
 
-[application]
 run/max_fps=240
 
 [physics]
