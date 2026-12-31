@@ -1,0 +1,147 @@
+name: Multi-engine Windows build
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: Engine to build (auto detects the project marker)
+        type: choice
+        required: true
+        default: auto
+        options:
+          - auto
+          - godot
+          - unreal
+          - unity
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      engine: ${{ steps.engine.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detect engine
+        id: engine
+        shell: bash
+        env:
+          REQUESTED_ENGINE: ${{ inputs.engine }}
+        run: |
+          if [ "$REQUESTED_ENGINE" = "auto" ]; then
+            ENGINE="$(python3 tools/detect_engine.py)"
+          else
+            ENGINE="$REQUESTED_ENGINE"
+            case "$ENGINE" in
+              godot) test -f project.godot ;;
+              unreal) find . -name '*.uproject' -not -path './.git/*' -print -quit | grep -q . ;;
+              unity) test -f ProjectSettings/ProjectVersion.txt ;;
+              *) echo "Unsupported engine: $ENGINE"; exit 2 ;;
+            esac
+          fi
+          echo "Selected engine: $ENGINE"
+          echo "name=$ENGINE" >> "$GITHUB_OUTPUT"
+
+  godot-windows:
+    needs: detect
+    if: needs.detect.outputs.engine == 'godot'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Python dependencies
+        run: python -m pip install --disable-pip-version-check numpy pillow
+      - name: Download Godot 4.4.1 and export templates
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_win64.exe.zip" -OutFile godot.zip
+          Expand-Archive godot.zip godot -Force
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz" -OutFile templates.zip
+          Expand-Archive templates.zip templates -Force
+          $templateRoot = Join-Path $env:APPDATA "Godot/export_templates/4.4.1.stable"
+          New-Item -ItemType Directory -Force -Path $templateRoot | Out-Null
+          Copy-Item "templates/templates/*" $templateRoot -Recurse -Force
+      - name: Generate project assets
+        run: |
+          python tools/build_city_textures.py
+          python tools/build_ai_visual_assets.py
+      - name: Import and validate
+        shell: pwsh
+        run: |
+          & "./godot/Godot_v4.4.1-stable_win64_console.exe" --headless --editor --path . --import
+          if ($LASTEXITCODE -ne 0) { throw "Godot import failed" }
+      - name: Export Windows x64
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          & "./godot/Godot_v4.4.1-stable_win64_console.exe" --headless --path . --export-release "Windows Desktop" "build/NEXT_CITY-Windows-x86_64.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Godot export failed" }
+          if (!(Test-Path "build/NEXT_CITY-Windows-x86_64.exe") -or (Get-Item "build/NEXT_CITY-Windows-x86_64.exe").Length -eq 0) { throw "Executable missing or empty" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXT-CITY-Godot-Windows-x86_64
+          path: |
+            build/NEXT_CITY-Windows-x86_64.exe
+            build/NEXT_CITY-Windows-x86_64.pck
+          if-no-files-found: error
+          compression-level: 0
+
+  unreal-windows:
+    needs: detect
+    if: needs.detect.outputs.engine == 'unreal'
+    runs-on: [self-hosted, windows, x64, unreal]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Unreal toolchain and project
+        shell: pwsh
+        run: |
+          if (!$env:UE_ROOT) { throw "UE_ROOT is not configured on this self-hosted runner." }
+          $uat = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/RunUAT.bat"
+          if (!(Test-Path $uat)) { throw "RunUAT.bat not found under UE_ROOT=$env:UE_ROOT" }
+          $uproject = Get-ChildItem -Path . -Filter *.uproject -Recurse | Select-Object -First 1
+          if (!$uproject) { throw "No .uproject found. Add the actual Unreal project; Godot files cannot be compiled as UE5." }
+          "UPROJECT=$($uproject.FullName)" >> $env:GITHUB_ENV
+      - name: Build and package Win64
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:GITHUB_WORKSPACE "build/Unreal-Win64"
+          New-Item -ItemType Directory -Force -Path $output | Out-Null
+          $uat = Join-Path $env:UE_ROOT "Engine/Build/BatchFiles/RunUAT.bat"
+          & $uat BuildCookRun "-project=$env:UPROJECT" -noP4 -build -cook -stage -pak -archive "-archivedirectory=$output" -platform=Win64 -clientconfig=Shipping
+          if ($LASTEXITCODE -ne 0) { throw "Unreal BuildCookRun failed" }
+          if (!(Get-ChildItem $output -Recurse -File | Where-Object Length -gt 0)) { throw "Unreal package output is empty" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXT-CITY-Unreal-Win64
+          path: build/Unreal-Win64/
+          if-no-files-found: error
+          compression-level: 0
+
+  unity-windows:
+    needs: detect
+    if: needs.detect.outputs.engine == 'unity'
+    runs-on: [self-hosted, windows, x64, unity]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Unity toolchain and project
+        shell: pwsh
+        run: |
+          if (!$env:UNITY_EDITOR_PATH -or !(Test-Path $env:UNITY_EDITOR_PATH)) { throw "Set UNITY_EDITOR_PATH to a licensed Unity.exe on this runner." }
+          if (!(Test-Path "ProjectSettings/ProjectVersion.txt")) { throw "Unity project marker is missing." }
+      - name: Build Windows x64 player
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          & $env:UNITY_EDITOR_PATH -batchmode -nographics -quit -projectPath "$env:GITHUB_WORKSPACE" -buildTarget Win64 -buildWindows64Player "$env:GITHUB_WORKSPACE/build/NEXT_CITY-Unity-Windows.exe" -logFile "$env:GITHUB_WORKSPACE/build/unity-build.log"
+          if ($LASTEXITCODE -ne 0) { Get-Content build/unity-build.log; throw "Unity build failed" }
+          if (!(Test-Path "build/NEXT_CITY-Unity-Windows.exe") -or (Get-Item "build/NEXT_CITY-Unity-Windows.exe").Length -eq 0) { Get-Content build/unity-build.log; throw "Unity executable missing or empty" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEXT-CITY-Unity-Windows-x86_64
+          path: build/
+          if-no-files-found: error
+          compression-level: 0
