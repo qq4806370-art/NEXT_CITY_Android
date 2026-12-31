@@ -62,6 +62,8 @@ var turn_signal_lamps: Array[MeshInstance3D] = []
 var brake_lamps: Array[MeshInstance3D] = []
 var fps_label: Label
 var fps_refresh_timer := 0.0
+var _material_cache: Dictionary = {}
+var _box_mesh_cache: Dictionary = {}
 
 func _build_service_stations() -> void:
     service_stations = [Vector3(-84.0, 0.0, 0.0), Vector3(84.0, 0.0, 84.0), Vector3(126.0, 0.0, -168.0)]
@@ -313,7 +315,7 @@ func _load_coastal_core_assets() -> void:
 func _load_quality_profile() -> void:
     var config := ConfigFile.new()
     if config.load("user://settings.cfg") == OK:
-        quality_profile = str(config.get_value("graphics", "download_profile", "standard"))
+        quality_profile = str(config.get_value("graphics", "download_profile", "high"))
 
     # Snapdragon 662 / Adreno 610 mobile preset.
     # Keep the Windows high-quality profile independent from Android.
@@ -471,56 +473,71 @@ func _update_day_night(delta: float) -> void:
     env.background_energy_multiplier = lerpf(0.35, 1.0, daylight)
 
 func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, roughness := 0.78) -> MeshInstance3D:
-    var item := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = size
-    item.mesh = mesh
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = color
-    mat.roughness = roughness
+    var mesh_key := "%.3f|%.3f|%.3f" % [size.x, size.y, size.z]
+    var mesh: BoxMesh
+    if _box_mesh_cache.has(mesh_key):
+        mesh = _box_mesh_cache[mesh_key]
+    else:
+        mesh = BoxMesh.new()
+        mesh.size = size
+        _box_mesh_cache[mesh_key] = mesh
+
+    var texture_path := ""
     if size.x > 100.0 and size.z > 40.0 and color.b > color.r * 2.0 and color.g > color.r * 2.0:
-        mat.albedo_texture = load("res://assets/generated/ai_water_surface.svg")
-        mat.roughness = 0.24
-        mat.metallic = 0.12
+        texture_path = "res://assets/generated/ai_water_surface.svg"
     elif roughness >= 0.7 and (size.x > 100.0 or size.z > 100.0) and color.r < 0.2:
-        mat.albedo_texture = load("res://assets/generated/ai_asphalt.svg")
+        texture_path = "res://assets/generated/ai_asphalt.svg"
     elif roughness <= 0.4 and size.y > 10.0:
-        mat.albedo_texture = load("res://assets/generated/ai_glass_facade.svg")
+        texture_path = "res://assets/generated/ai_glass_facade.svg"
     elif roughness >= 0.55 and size.y <= 2.2 and size.x > 8.0 and size.z > 8.0:
-        mat.albedo_texture = load("res://assets/generated/ai_granite_paving.svg")
+        texture_path = "res://assets/generated/ai_granite_paving.svg"
     elif roughness <= 0.25 and size.y <= 2.2:
-        mat.albedo_texture = load("res://assets/generated/ai_brushed_alloy.svg")
-        mat.metallic = 0.62
+        texture_path = "res://assets/generated/ai_brushed_alloy.svg"
     elif roughness >= 0.55 and size.y > 2.2:
-        mat.albedo_texture = load("res://assets/generated/ai_concrete_panel.svg")
-    if mat.albedo_texture != null:
-        var texture_path := str(mat.albedo_texture.resource_path)
-        var material_key := texture_path.get_file().get_basename().replace("_albedo", "")
-        var ai_material_map := {
-            "ai_water_surface": "water",
-            "ai_asphalt": "road",
-            "ai_glass_facade": "glass",
-            "ai_granite_paving": "granite",
-            "ai_brushed_alloy": "alloy",
-            "ai_concrete_panel": "concrete"
-        }
-        if ai_material_map.has(material_key):
-            material_key = ai_material_map[material_key]
-        var normal_path := "res://assets/generated/%s_normal.png" % material_key
-        var orm_path := "res://assets/generated/%s_orm.png" % material_key
-        if ResourceLoader.exists(normal_path):
-            mat.normal_enabled = true
-            mat.normal_texture = load(normal_path)
-        if ResourceLoader.exists(orm_path):
-            mat.roughness_texture = load(orm_path)
-            mat.metallic_texture = load(orm_path)
+        texture_path = "res://assets/generated/ai_concrete_panel.svg"
+
+    var material_key := "box|%s|%.3f|%s" % [color.to_html(true), roughness, texture_path]
+    var mat: StandardMaterial3D
+    if _material_cache.has(material_key):
+        mat = _material_cache[material_key]
+    else:
+        mat = StandardMaterial3D.new()
+        mat.albedo_color = color
+        mat.roughness = roughness
+        if not texture_path.is_empty():
+            mat.albedo_texture = load(texture_path)
+            var material_name := texture_path.get_file().get_basename()
+            var material_map := {
+                "ai_water_surface": "water",
+                "ai_asphalt": "road",
+                "ai_glass_facade": "glass",
+                "ai_granite_paving": "granite",
+                "ai_brushed_alloy": "alloy",
+                "ai_concrete_panel": "concrete"
+            }
+            var material_id: String = str(material_map.get(material_name, material_name))
+            var normal_path := "res://assets/generated/%s_normal.png" % material_id
+            var orm_path := "res://assets/generated/%s_orm.png" % material_id
+            if ResourceLoader.exists(normal_path):
+                mat.normal_enabled = true
+                mat.normal_texture = load(normal_path)
+            if ResourceLoader.exists(orm_path):
+                mat.roughness_texture = load(orm_path)
+                mat.metallic_texture = load(orm_path)
+            if material_name == "ai_brushed_alloy":
+                mat.metallic = 0.62
+            elif material_name == "ai_water_surface":
+                mat.metallic = 0.12
+        _material_cache[material_key] = mat
+
+    var item := MeshInstance3D.new()
+    item.mesh = mesh
     item.material_override = mat
     item.position = pos
     parent.add_child(item)
     return item
 
 func _apply_generated_pbr(item: MeshInstance3D, material_key: String, roughness_value: float, metallic_value: float = 0.0) -> void:
-    var mat := StandardMaterial3D.new()
     var ai_texture_map := {
         "glass": "ai_glass_facade.svg",
         "facade_stone": "ai_concrete_panel.svg",
@@ -532,16 +549,35 @@ func _apply_generated_pbr(item: MeshInstance3D, material_key: String, roughness_
         "sidewalk": "ai_granite_paving.svg",
         "alloy": "ai_brushed_alloy.svg"
     }
-    if ai_texture_map.has(material_key):
-        mat.albedo_texture = load("res://assets/generated/%s" % ai_texture_map[material_key])
+    var texture_file := str(ai_texture_map.get(material_key, material_key + "_albedo.png"))
+    var cache_key := "pbr|%s|%.3f|%.3f" % [texture_file, roughness_value, metallic_value]
+    var mat: StandardMaterial3D
+    if _material_cache.has(cache_key):
+        mat = _material_cache[cache_key]
     else:
-        mat.albedo_texture = load("res://assets/generated/%s_albedo.png" % material_key)
-    mat.normal_enabled = true
-    mat.normal_texture = load("res://assets/generated/%s_normal.png" % material_key)
-    mat.roughness_texture = load("res://assets/generated/%s_orm.png" % material_key)
-    mat.metallic_texture = load("res://assets/generated/%s_orm.png" % material_key)
-    mat.roughness = roughness_value
-    mat.metallic = metallic_value
+        mat = StandardMaterial3D.new()
+        mat.albedo_texture = load("res://assets/generated/%s" % texture_file)
+        var texture_id := texture_file.get_basename()
+        if texture_id.begins_with("ai_"):
+            texture_id = str({
+                "ai_glass_facade": "glass",
+                "ai_concrete_panel": "concrete",
+                "ai_asphalt": "road",
+                "ai_water_surface": "water",
+                "ai_granite_paving": "granite",
+                "ai_brushed_alloy": "alloy"
+            }.get(texture_id, texture_id))
+        var normal_path := "res://assets/generated/%s_normal.png" % texture_id
+        var orm_path := "res://assets/generated/%s_orm.png" % texture_id
+        if ResourceLoader.exists(normal_path):
+            mat.normal_enabled = true
+            mat.normal_texture = load(normal_path)
+        if ResourceLoader.exists(orm_path):
+            mat.roughness_texture = load(orm_path)
+            mat.metallic_texture = load(orm_path)
+        mat.roughness = roughness_value
+        mat.metallic = metallic_value
+        _material_cache[cache_key] = mat
     item.material_override = mat
 
 func _build_signature_landmark() -> void:
