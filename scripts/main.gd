@@ -871,17 +871,49 @@ func _add_tower_windows(parent: Node3D, width: float, height: float, depth: floa
     parent.add_child(pane_instance)
 
 func _add_tower_facade_details(parent: Node3D, width: float, height: float, depth: float) -> void:
-    # Slim architectural fins and floor-band reveals break up the flat blockout
-    # while keeping the geometry inexpensive for mobile rendering.
-    var fin_color := Color(0.10, 0.17, 0.22)
+    # Batch repeated facade fins and floor bands into MultiMeshes.
+    # This preserves the architectural detail while cutting dozens of draw calls per tower.
+    var fin_mesh := BoxMesh.new()
+    fin_mesh.size = Vector3(0.12, height, 0.12)
+    var fin_material := StandardMaterial3D.new()
+    fin_material.albedo_color = Color(0.10, 0.17, 0.22)
+    fin_material.roughness = 0.38
+    fin_mesh.material = fin_material
+    var fins := MultiMesh.new()
+    fins.transform_format = MultiMesh.TRANSFORM_3D
+    fins.mesh = fin_mesh
+    fins.instance_count = 4
+    var fin_index := 0
     for side in [-1.0, 1.0]:
         for z_side in [-1.0, 1.0]:
-            _box(parent, Vector3(side * (width * 0.5 + 0.055), height * 0.5, z_side * (depth * 0.5 + 0.055)), Vector3(0.12, height, 0.12), fin_color, 0.38)
+            var fin_position := Vector3(side * (width * 0.5 + 0.055), height * 0.5, z_side * (depth * 0.5 + 0.055))
+            fins.set_instance_transform(fin_index, Transform3D(Basis.IDENTITY, fin_position))
+            fin_index += 1
+    var fin_instance := MultiMeshInstance3D.new()
+    fin_instance.multimesh = fins
+    parent.add_child(fin_instance)
+
     var band_count := maxi(3, int(height / 12.0))
+    var band_mesh := BoxMesh.new()
+    band_mesh.size = Vector3(width + 0.18, 0.10, 0.12)
+    var band_material := StandardMaterial3D.new()
+    band_material.albedo_color = Color(0.32, 0.40, 0.45)
+    band_material.roughness = 0.42
+    band_mesh.material = band_material
+    var bands := MultiMesh.new()
+    bands.transform_format = MultiMesh.TRANSFORM_3D
+    bands.mesh = band_mesh
+    bands.instance_count = (band_count - 1) * 2
+    var band_index := 0
     for band in range(1, band_count):
         var y := float(band) * height / float(band_count)
-        _box(parent, Vector3(0, y, depth * 0.5 + 0.075), Vector3(width + 0.18, 0.10, 0.12), Color(0.34, 0.43, 0.48), 0.42)
-        _box(parent, Vector3(0, y, -depth * 0.5 - 0.075), Vector3(width + 0.18, 0.10, 0.12), Color(0.30, 0.38, 0.43), 0.44)
+        bands.set_instance_transform(band_index, Transform3D(Basis.IDENTITY, Vector3(0, y, depth * 0.5 + 0.075)))
+        band_index += 1
+        bands.set_instance_transform(band_index, Transform3D(Basis.IDENTITY, Vector3(0, y, -depth * 0.5 - 0.075)))
+        band_index += 1
+    var band_instance := MultiMeshInstance3D.new()
+    band_instance.multimesh = bands
+    parent.add_child(band_instance)
 
 func _build_street_lights() -> void:
     for z in range(-160, 161, 80):
