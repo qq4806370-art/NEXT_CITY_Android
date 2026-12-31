@@ -49,6 +49,20 @@ jobs:
             exit 1
           fi
 
+      - name: Install rcedit required by Godot Windows export
+        shell: pwsh
+        run: |
+          $toolDir = Join-Path $env:RUNNER_TEMP "rcedit"
+          New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
+          $toolPath = Join-Path $toolDir "rcedit.exe"
+          Invoke-WebRequest -Uri "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile $toolPath
+          $actual = (Get-FileHash -Path $toolPath -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne "3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a") {
+            throw "rcedit SHA256 verification failed: $actual"
+          }
+          "$toolDir" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          & $toolPath --help
+
       - name: Export Windows x86_64 executable
         shell: bash
         run: |
