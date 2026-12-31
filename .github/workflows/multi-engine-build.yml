@@ -1,6 +1,14 @@
 name: Multi-engine Windows build
 
 on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'project.godot'
+      - '*.uproject'
+      - 'ProjectSettings/**'
+      - 'tools/**'
+      - '.github/workflows/multi-engine-build.yml'
   workflow_dispatch:
     inputs:
       engine:
