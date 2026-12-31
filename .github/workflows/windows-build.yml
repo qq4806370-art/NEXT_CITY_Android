@@ -1,0 +1,75 @@
+name: Build NEXT CITY Windows x86_64
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: next-city-windows
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Python dependencies
+        run: python -m pip install --disable-pip-version-check numpy pillow
+
+      - name: Download Godot 4.4.1 and export templates
+        shell: bash
+        run: |
+          curl -L --fail https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_win64.exe.zip -o godot.zip
+          unzip -q godot.zip -d godot
+          curl -L --fail https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -o templates.tpz
+          mkdir -p "$APPDATA/Godot/export_templates/4.4.1.stable"
+          unzip -q templates.tpz -d templates
+          cp -R templates/templates/. "$APPDATA/Godot/export_templates/4.4.1.stable/"
+          echo "$PWD/godot" >> "$GITHUB_PATH"
+
+      - name: Build high-quality desktop city textures
+        run: |
+          python tools/build_city_textures.py
+          python tools/build_ai_visual_assets.py
+
+      - name: Import and validate project
+        shell: bash
+        run: |
+          set -o pipefail
+          ./godot/Godot_v4.4.1-stable_win64_console.exe --headless --editor --path . --import 2>&1 | tee import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" import.log; then
+            echo "Godot import reported script errors."
+            exit 1
+          fi
+
+      - name: Export Windows x86_64 executable
+        shell: bash
+        run: |
+          mkdir -p build
+          set -o pipefail
+          ./godot/Godot_v4.4.1-stable_win64_console.exe --headless --verbose --path . --export-release "Windows Desktop" build/NEXT_CITY-Windows-x86_64.exe 2>&1 | tee build/windows-export.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script|ERROR:" build/windows-export.log; then
+            echo "Windows export reported errors."
+            exit 1
+          fi
+          test -s build/NEXT_CITY-Windows-x86_64.exe
+          test -s build/NEXT_CITY-Windows-x86_64.pck
+          ls -lh build/NEXT_CITY-Windows-x86_64.exe build/NEXT_CITY-Windows-x86_64.pck
+
+      - name: Package Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXT-CITY-Windows-x86_64
+          path: |
+            build/NEXT_CITY-Windows-x86_64.exe
+            build/NEXT_CITY-Windows-x86_64.pck
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
